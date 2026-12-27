@@ -1,0 +1,15 @@
+{
+  "theme": "sprout", "width": 20, "height": 12, "tile": 64,
+  "robots": [["Aqua",2,5],["Terra",17,6],["Scout",9,9]],
+  "cost": {"road":1,"grass":1},
+  "terrain": [
+    ["grass",0,0,20,12],
+    ["road",0,5,20,2],["road",9,0,2,12],
+    ["road",2,0,1,12],["road",17,0,1,12],
+    ["road",2,1,16,1],["road",2,10,16,1],
+    ["cabbage",4,3,3,2],["tomato",13,3,3,2],
+    ["corn",4,7,3,2],["carrot",13,7,3,2]
+  ],
+  "objects": [["tower",0,0,2,2],["barn",18,0,2,2],
+              ["charger",0,10,2,2],["glass",18,10,2,2]]
+}

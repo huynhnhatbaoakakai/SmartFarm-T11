@@ -1,0 +1,155 @@
+{
+ "name": "Claude Sprout",
+ "version": 1,
+ "tile": 32,
+ "scale": 2,
+ "logical": [
+  640,
+  384
+ ],
+ "buildings": {
+  "barn": {
+   "sprite": "sprites/buildings/barn_64.png",
+   "shadow": "sprites/shadows/barn_shadow.png",
+   "cells": [
+    2,
+    2
+   ]
+  },
+  "tower": {
+   "sprite": "sprites/buildings/tower_64.png",
+   "shadow": "sprites/shadows/tower_shadow.png",
+   "cells": [
+    2,
+    2
+   ]
+  },
+  "charger": {
+   "sprite": "sprites/buildings/charger_64.png",
+   "shadow": "sprites/shadows/charger_shadow.png",
+   "cells": [
+    2,
+    2
+   ]
+  },
+  "glass": {
+   "sprite": "sprites/buildings/glass_64.png",
+   "shadow": "sprites/shadows/glass_shadow.png",
+   "cells": [
+    2,
+    2
+   ]
+  }
+ },
+ "terrain": {
+  "grass_0": "sprites/terrain/grass_0.png",
+  "grass_1": "sprites/terrain/grass_1.png",
+  "grass_2": "sprites/terrain/grass_2.png",
+  "grass_3": "sprites/terrain/grass_3.png",
+  "grass_4": "sprites/terrain/grass_4.png",
+  "grass_5": "sprites/terrain/grass_5.png",
+  "grass_6": "sprites/terrain/grass_6.png",
+  "grass_7": "sprites/terrain/grass_7.png",
+  "calm_0": "sprites/terrain/calm_0.png",
+  "calm_1": "sprites/terrain/calm_1.png",
+  "calm_2": "sprites/terrain/calm_2.png",
+  "calm_3": "sprites/terrain/calm_3.png",
+  "road_00": "sprites/terrain/road_00.png",
+  "road_01": "sprites/terrain/road_01.png",
+  "road_02": "sprites/terrain/road_02.png",
+  "road_03": "sprites/terrain/road_03.png",
+  "road_04": "sprites/terrain/road_04.png",
+  "road_05": "sprites/terrain/road_05.png",
+  "road_06": "sprites/terrain/road_06.png",
+  "road_07": "sprites/terrain/road_07.png",
+  "road_08": "sprites/terrain/road_08.png",
+  "road_09": "sprites/terrain/road_09.png",
+  "road_10": "sprites/terrain/road_10.png",
+  "road_11": "sprites/terrain/road_11.png",
+  "road_12": "sprites/terrain/road_12.png",
+  "road_13": "sprites/terrain/road_13.png",
+  "road_14": "sprites/terrain/road_14.png",
+  "road_15": "sprites/terrain/road_15.png",
+  "road_15_0": "sprites/terrain/road_15_0.png",
+  "road_15_1": "sprites/terrain/road_15_1.png",
+  "road_15_2": "sprites/terrain/road_15_2.png",
+  "road_in_nw": "sprites/terrain/road_in_nw.png",
+  "road_in_ne": "sprites/terrain/road_in_ne.png",
+  "road_in_sw": "sprites/terrain/road_in_sw.png",
+  "road_in_se": "sprites/terrain/road_in_se.png",
+  "bed_00": "sprites/terrain/bed_00.png",
+  "bed_01": "sprites/terrain/bed_01.png",
+  "bed_02": "sprites/terrain/bed_02.png",
+  "bed_03": "sprites/terrain/bed_03.png",
+  "bed_04": "sprites/terrain/bed_04.png",
+  "bed_05": "sprites/terrain/bed_05.png",
+  "bed_06": "sprites/terrain/bed_06.png",
+  "bed_07": "sprites/terrain/bed_07.png",
+  "bed_08": "sprites/terrain/bed_08.png",
+  "bed_09": "sprites/terrain/bed_09.png",
+  "bed_10": "sprites/terrain/bed_10.png",
+  "bed_11": "sprites/terrain/bed_11.png",
+  "bed_12": "sprites/terrain/bed_12.png",
+  "bed_13": "sprites/terrain/bed_13.png",
+  "bed_14": "sprites/terrain/bed_14.png",
+  "bed_15": "sprites/terrain/bed_15.png"
+ },
+ "crops": {
+  "cabbage": [
+   "sprites/crops/cabbage_0.png",
+   "sprites/crops/cabbage_1.png"
+  ],
+  "tomato": [
+   "sprites/crops/tomato_0.png",
+   "sprites/crops/tomato_1.png"
+  ],
+  "corn": [
+   "sprites/crops/corn_0.png",
+   "sprites/crops/corn_1.png"
+  ],
+  "carrot": [
+   "sprites/crops/carrot_0.png",
+   "sprites/crops/carrot_1.png"
+  ]
+ },
+ "robots": {
+  "Aqua_down_0": "sprites/robots/Aqua_down_0.png",
+  "Aqua_down_1": "sprites/robots/Aqua_down_1.png",
+  "Aqua_up_0": "sprites/robots/Aqua_up_0.png",
+  "Aqua_up_1": "sprites/robots/Aqua_up_1.png",
+  "Aqua_left_0": "sprites/robots/Aqua_left_0.png",
+  "Aqua_right_0": "sprites/robots/Aqua_right_0.png",
+  "Aqua_left_1": "sprites/robots/Aqua_left_1.png",
+  "Aqua_right_1": "sprites/robots/Aqua_right_1.png",
+  "Aqua_blink": "sprites/robots/Aqua_blink.png",
+  "Terra_down_0": "sprites/robots/Terra_down_0.png",
+  "Terra_down_1": "sprites/robots/Terra_down_1.png",
+  "Terra_up_0": "sprites/robots/Terra_up_0.png",
+  "Terra_up_1": "sprites/robots/Terra_up_1.png",
+  "Terra_left_0": "sprites/robots/Terra_left_0.png",
+  "Terra_right_0": "sprites/robots/Terra_right_0.png",
+  "Terra_left_1": "sprites/robots/Terra_left_1.png",
+  "Terra_right_1": "sprites/robots/Terra_right_1.png",
+  "Terra_blink": "sprites/robots/Terra_blink.png",
+  "Scout_down_0": "sprites/robots/Scout_down_0.png",
+  "Scout_down_1": "sprites/robots/Scout_down_1.png",
+  "Scout_up_0": "sprites/robots/Scout_up_0.png",
+  "Scout_up_1": "sprites/robots/Scout_up_1.png",
+  "Scout_left_0": "sprites/robots/Scout_left_0.png",
+  "Scout_right_0": "sprites/robots/Scout_right_0.png",
+  "Scout_left_1": "sprites/robots/Scout_left_1.png",
+  "Scout_right_1": "sprites/robots/Scout_right_1.png",
+  "Scout_blink": "sprites/robots/Scout_blink.png"
+ },
+ "fx": {
+  "flag_0": "sprites/fx/flag_0.png",
+  "flag_1": "sprites/fx/flag_1.png",
+  "reticle": "sprites/fx/reticle.png",
+  "marker": "sprites/fx/marker.png"
+ },
+ "counts": {
+  "grass": 8,
+  "calm": 4,
+  "road_centres": 3
+ }
+}
