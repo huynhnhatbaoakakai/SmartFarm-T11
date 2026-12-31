@@ -1,3 +1,4 @@
+# Nét cỏ, bùn, cầu và nước lấy hình từ atlas. Ô đi được do file JSON quyết định.
 """Tile decorations for the V5 renderer. All paint coordinates are on the 640 x 384 canvas."""
 
 from math import sin, cos

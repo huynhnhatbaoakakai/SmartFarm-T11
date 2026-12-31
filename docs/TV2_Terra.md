@@ -1,17 +1,21 @@
-# TV2 · Terra · Lập lịch
+# TV2 · Terra · Xếp chuyến và cải thiện lịch
 
-Viết [CSP với Backtracking](../algorithms/backtracking.py) và [Hill Climbing](../algorithms/hill_climbing.py). Đọc [giao diện chung](../algorithms/README.md).
+## Phím 8 · CSP
 
-## Tự kiểm tra trên Sprout
+Đọc [BACKTRACK](../algorithms/backtracking.py), chạy `python examples_class.py` và xem [notebook](CSP_Theo_Anh.ipynb). Cùng một hàm quay lui xử lý tô màu và xếp chuyến. Biến là tên việc, giá trị là số chuyến. D cần phân K ở chuyến 1. B cần phân N, đi chuyến 1 hoặc 2. Mỗi chuyến tối đa 4 đơn vị, một loại. Xét D rồi B đúng thứ tự khai báo.
 
-Nhấn F1, 2, G, C. Terra ở (17,6). Nhấn W ba lần rồi A để đến (16,3), cạnh luống cà chua. Nhấn A lần nữa, robot bị chặn tại (15,3). Bộ đếm giữ ở 4 bước, phí 4.
+| Lần thử | Kết quả | Phép gán hiện có |
+|---|---|---|
+| D=1 | Nhận | D=1 |
+| B=1 | Loại vì N khác K | D=1 |
+| B=2 | Nhận, đủ biến | D=1, B=2 |
 
-## Kịch bản cho bộ giải
+Mở F1 → 8. Terra tới cạnh D, đổi phân ở kho rồi ghé B, tổng phí 12. Trường hợp trên chỉ loại một giá trị. Muốn thấy xóa phép gán của cha, xem Q=Green trong ví dụ rút gọn hoặc test_backtrack. Chạy `python lab.py backtracking --robot Aqua` để thử bình 4, A cần 3 và C cần 2. Nạp tại tháp giữa hai chuyến.
 
-Tạo dữ liệu thử riêng trong tests. Hai việc B và D cần hai loại phân khác nhau. Mỗi chuyến chở được một loại. Có hai chuyến và D phải làm ở chuyến 1.
+## Phím 7 · Hill Climbing
 
-1. Với CSP, mô tả biến, miền và ràng buộc. Kết quả kiểm tra phải là D ở chuyến 1 và B ở chuyến 2. Ép cả hai việc vào chuyến 1 để kiểm tra trường hợp vô nghiệm.
-2. Với Hill Climbing, thêm nhiều điểm ghé cùng loại phân. So sánh hai lịch hợp lệ bằng phí tuyến do TV1 cung cấp. Thử một lần đổi thứ tự và ghi lịch trước, sau, lý do giữ hoặc bỏ.
-3. Trong demo, truyền lịch qua note. Khi có lộ trình cụ thể, trả thêm path để phát một chuyến.
+Mở F1 → 7. Cả ba việc dùng cùng loại phân. Xét các lịch đổi chỗ hai vị trí. Điểm bằng âm phí, vì thế lịch BAC có điểm −13 tốt hơn ABC có điểm −27. Khi không còn láng giềng tốt hơn, giữ lịch hiện tại. Không cam kết tối ưu toàn cục. Xem [HILL_CLIMBING](../algorithms/hill_climbing.py). Phí lấy từ A* trên farm, khác bảng phí giả định của bài giấy.
 
-Sau khi viết, chạy `python lab.py backtracking --map sprout --robot Terra` hoặc thay backtracking bằng hill_climbing. Nêu rõ giới hạn về thời gian, hàng hóa là giả định trong kịch bản. Trò chơi hiện chưa quản lý các tài nguyên này.
+## Theo dõi kho trong ca
+
+Chạy `python lab.py backtracking --trace`. Túi Terra ban đầu có 1 K và kho có 1 N. Mỗi lần tới mốc, role_state.py kiểm tra ô, số lượng và loại phân rồi mới cập nhật kho. Với ca 7, túi bắt đầu có 3 N, đến mỗi luống trừ đúng 1 N. Phím tắt mới khởi tạo lại ca.

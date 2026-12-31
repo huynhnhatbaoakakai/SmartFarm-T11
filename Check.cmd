@@ -1,5 +1,6 @@
 @echo off
 setlocal
+chcp 65001 >nul
 pushd "%~dp0"
 set "PY=runtime\python.exe"
 if not exist "%PY%" set "PY=.venv\Scripts\python.exe"
@@ -9,7 +10,7 @@ if not exist "%PY%" (
   popd
   exit /b 1
 )
-"%PY%" -B -m unittest discover -s tests -v
+"%PY%" -X utf8 -B -m unittest discover -s tests -v
 set "RC=%ERRORLEVEL%"
 pause
 popd

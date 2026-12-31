@@ -1,3 +1,4 @@
+# Tiện ích xuất ảnh ô địa hình, không cần chạy để mở game.
 """Export example terrain textures using the same drawing code as the engine."""
 
 from random import Random

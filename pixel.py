@@ -1,3 +1,4 @@
+# Tô màu các nền cổ điển. Thay bảng màu không làm thay đổi phí vào ô.
 """Alternative in-game palettes. Map cells are rendered as 16 × 16 or 8 × 8 pixels."""
 
 from math import sin

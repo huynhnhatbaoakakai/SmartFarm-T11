@@ -1,3 +1,4 @@
+# Đọc và cắt ảnh theo hướng. Tọa độ ảnh không tham gia kiểm tra va chạm.
 """Astra front sprites at original game size and matching views for movement."""
 
 from functools import lru_cache

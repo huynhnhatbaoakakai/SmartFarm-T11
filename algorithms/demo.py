@@ -2,6 +2,7 @@
 
 from algorithms.api import Result
 
+# Chuỗi mẫu cố định cho F5. Không dùng làm số liệu so sánh tìm kiếm.
 ROUTES = {
     "sprout": ((2, 5), (3, 5), (4, 5), (5, 5), (6, 5)),
     "lotus": tuple((x, 6) for x in range(3, 13)),

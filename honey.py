@@ -1,3 +1,4 @@
+# Cảnh trang trí trong kho bản cũ. Dùng tọa độ điểm ảnh thay cho tọa độ tìm kiếm.
 """Honeydew • 16 logical pixels per tile, integer scale for crisp edges."""
 
 from math import cos, sin

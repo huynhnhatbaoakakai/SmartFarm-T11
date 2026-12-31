@@ -1,3 +1,4 @@
+# Lớp đồ họa dùng chung. Chữ và ảnh dùng cache để tiết kiệm thời gian mỗi khung.
 """Build a cached terrain layer and draw animated sprites above it."""
 
 from functools import lru_cache

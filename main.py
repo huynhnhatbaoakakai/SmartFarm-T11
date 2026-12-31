@@ -1,4 +1,4 @@
-"""SmartFarm • T11 | Manual controls and team playback."""
+"""SmartFarm • T11 | Sự kiện và vẽ. Thuật toán nằm trong algorithms/."""
 
 import os
 
@@ -14,7 +14,8 @@ from claude_sprout import Sprout
 from world import NAMES, ROOT, World
 from fusion import Fusion, FARMS
 from playback import Player
-from lab import ENTRIES
+from lab import ENTRIES, PRESETS
+from inspector import Inspector
 
 NAVY = "#142f30"
 PALE = "#b8cfbe"
@@ -53,7 +54,10 @@ class App:
         self.screen = pg.display.set_mode(self.window, pg.RESIZABLE)
         self.full = False
         self.index = 0
+        # Player điều khiển việc đang chạy. Inspector chỉ trình bày dữ liệu.
         self.player = Player()
+        self.inspector = Inspector()
+        self.inspect_ai = False
         self.farm = None
         self.map_button = pg.Rect(0, 0, 0, 0)
         self.w = World()
@@ -67,6 +71,7 @@ class App:
         if collection:
             self.open_farm(0)
 
+    # F1–F3 đọc file JSON tương ứng. Thứ tự FARMS trùng với các phím chức năng.
     def open_farm(self, index):
         self.farm = index % len(FARMS)
         key, title = FARMS[self.farm]
@@ -76,12 +81,14 @@ class App:
         self.layout()
         pg.display.set_caption("SmartFarm   •   T11   /   " + title)
 
+    # M luân phiên ba nông trại hoặc bộ bản đồ cũ tùy chế độ hiện tại.
     def advance(self, delta=1):
         if self.farm is None:
             self.switch(delta)
         else:
             self.open_farm(self.farm + delta)
 
+    # F4 đưa về bộ nền cũ để so sánh và kiểm thử tương thích.
     def switch(self, delta=1):
         self.farm = None
         pg.display.set_caption("SmartFarm   •   T11   /   Thư viện")
@@ -93,6 +100,7 @@ class App:
         self.until = 1
         self.layout()
 
+    # Xóa ca, bộ đếm và trạng thái camera. Lựa chọn T, L, V vẫn do Player giữ.
     def reset(self):
         self.player.clear(self.scene if self.farm is not None else None)
         self.w.reset()
@@ -110,36 +118,35 @@ class App:
         self.notice = ""
         self.until = 0
 
+    # Trừ chỗ cho bảng bên phải rồi tính tỉ lệ để không kéo méo bản đồ.
     def layout(self):
         a, b = self.screen.get_size()
-        self.area = pg.Rect(0, 62, a, max(1, b - 102))
-        self.factor = min(a / 1280, self.area.h / 768) * self.zoom
+        height = max(1, b - 102)
+        reserve = self.inspector.reserve(a, height, self.farm is not None and self.inspect_ai)
+        self.area = pg.Rect(0, 62, max(1, a - reserve), height)
+        self.factor = min(self.area.w / 1280, self.area.h / 768) * self.zoom
         if self.focus:
             x, y = self.w.bots[self.active].xy
             self.camera = [(x + 0.5) * self.w.tile, (y + 0.5) * self.w.tile]
-        self.worldrect = pg.Rect(
-            0, 0, round(1280 * self.factor), round(768 * self.factor)
-        )
+        self.worldrect = pg.Rect(0, 0, round(1280 * self.factor), round(768 * self.factor))
         for i, span in enumerate((1280, 768)):
             half = self.area.size[i] / (2 * self.factor)
             self.camera[i] = (
-                span / 2
-                if half * 2 >= span
-                else min(span - half, max(half, self.camera[i]))
+                span / 2 if half * 2 >= span else min(span - half, max(half, self.camera[i]))
             )
         self.worldrect.topleft = [
             round(self.area.center[i] - self.camera[i] * self.factor) for i in range(2)
         ]
 
+    # Chuyển pixel màn hình về ô bằng phép chia nguyên sau khi trừ vị trí camera.
     def pick(self):
-        if self.area.collidepoint(self.mouse) and self.worldrect.collidepoint(
-            self.mouse
-        ):
+        if self.area.collidepoint(self.mouse) and self.worldrect.collidepoint(self.mouse):
             return tuple(
                 (self.mouse[i] - self.worldrect[i]) * n // self.worldrect.size[i]
                 for i, n in enumerate((self.w.w, self.w.h))
             )
 
+    # Chọn robot khác sẽ ngắt ca cũ để không dùng nhầm tuyến.
     def select(self, n):
         if self.farm is not None:
             self.player.clear(self.scene)
@@ -149,27 +156,63 @@ class App:
         self.until = 0
 
     def walk(self, direction):
+        # Chỉ World quyết định bước có hợp lệ hay không.
         why = self.w.step(self.active, direction)
         if why and why != "busy":
             self.notice = "Bị chặn  ·  " + NAMES.get(why, why)
             self.until = self.t + 0.65
         elif not why:
-            self.spent[self.active] += self.w.cost[
-                self.w.terrain[self.w.bots[self.active].pos]
-            ]
+            # Đếm phí đúng một lần khi đặt chỗ ô đích thành công.
+            self.spent[self.active] += self.w.cost[self.w.terrain[self.w.bots[self.active].pos]]
             self.until = 0
             self.focus = True
 
+    # Khi bảng trợ giúp mở, vòng tick phải tạm dừng.
     def toggle_help(self):
         self.held.clear()
         self.drag = False
         self.help = not self.help
 
+    # Giới hạn mức thu phóng từ 1x tới 4x.
     def scale(self, d):
         self.zoom = max(1, min(4, self.zoom + d * 0.25))
         if self.zoom == 1:
             self.focus = True
 
+    # Nút chuột và bàn phím đi qua cùng hàm, tránh hai cách xử lý khác nhau.
+    def ai_shortcut(self, key):
+        if key == "i":
+            self.inspect_ai = not self.inspect_ai
+            self.layout()
+        elif key in ("j", "k"):
+            self.player.irrigate(self, FARMS[self.farm][0], "bfs" if key == "j" else "astar")
+        elif key == "v":
+            self.player.clear(self.scene)
+            self.player.profile = "aqua" if self.player.profile == "class" else "class"
+            self.notice = (
+                "BFS thử đích khi "
+                + ("sinh con" if self.player.profile == "class" else "POP")
+                + ". Bấm 4 để chạy."
+            )
+            self.until = self.t + 2
+        elif key == "t":
+            # Chỉ thay dữ liệu của lần chạy sau. Cây đã phát giữ kết quả cũ.
+            self.player.reading = {"dry": "wet", "wet": "rain", "rain": "dry"}[self.player.reading]
+            signal = {"dry": "khô", "wet": "đủ ẩm", "rain": "khô rồi mưa"}[self.player.reading]
+            self.notice = "Lần đo tới: " + signal + " · 9"
+            self.until = self.t + 1.2
+        # L thay bảng lợi ích của lần U tới. Không tự động đổi nhánh đang chạy.
+        elif key == "l":
+            self.player.risk = "safe" if self.player.risk == "base" else "base"
+            self.notice = "Bấm U · trái " + ("8, 7" if self.player.risk == "safe" else "8, 2")
+            self.until = self.t + 1.5
+        elif key in PRESETS:
+            self.player.preset(self, FARMS[self.farm][0], key)
+        else:
+            return False
+        return True
+
+    # Tách sự kiện nhấn một lần khỏi trạng thái giữ phím di chuyển.
     def handle(self, e):
         if e.type == pg.QUIT:
             self.running = False
@@ -188,6 +231,9 @@ class App:
             k = e.key
             if self.farm is not None:
                 lab = self.player
+                if self.ai_shortcut(pg.key.name(k)):
+                    return
+                # Mẫu cố định giúp kiểm tra giao diện khi chưa dùng bộ giải.
                 if k == pg.K_F5:
                     self.open_farm(self.farm)
                     lab.name = "demo"
@@ -200,11 +246,14 @@ class App:
                     return
                 if k in (pg.K_RETURN, pg.K_KP_ENTER):
                     self.until = 0
+                    self.inspect_ai = True
+                    self.layout()
                     lab.start(self, FARMS[self.farm][0])
                     return
                 if k == pg.K_SPACE and lab.active:
                     lab.paused = not lab.paused
                     return
+                # Một lần N chỉ phát một nhịp, sau đó vẫn tạm dừng.
                 if k == pg.K_n and lab.active:
                     lab.paused = True
                     lab.tick(self, 0, True)
@@ -223,9 +272,7 @@ class App:
                 self.select(k - pg.K_1)
             elif k == pg.K_b and self.w.theme == "sprout":
                 self.w.practice(not self.w.empty)
-                self.scene = (
-                    Sprout(self.w) if self.farm is None else Fusion(self.w, self.farm)
-                )
+                self.scene = Sprout(self.w) if self.farm is None else Fusion(self.w, self.farm)
                 self.reset()
                 self.grid = self.w.empty
             elif k in (pg.K_F1, pg.K_F2, pg.K_F3):
@@ -268,6 +315,9 @@ class App:
             if e.button == 3 and self.area.collidepoint(e.pos):
                 self.drag = True
             if e.button == 1:
+                if self.farm is not None and self.inspector.rect.collidepoint(e.pos):
+                    self.ai_shortcut(self.inspector.hit(e.pos))
+                    return
                 if self.map_button.collidepoint(e.pos):
                     self.advance()
                     return
@@ -278,8 +328,15 @@ class App:
                         else:
                             self.select(i)
                         return
+                # Click vào luống trong ca tưới tạo việc mới. Click đất đặt cờ và ngắt ca.
                 if self.w.theme == "sprout" and self.pick():
                     cell = self.pick()
+                    if (
+                        self.player.irrigation
+                        and self.w.terrain[cell] in self.player.irrigation.moisture
+                    ):
+                        self.player.request_water(self.w.terrain[cell])
+                        return
                     if self.w.walkable(cell):
                         if self.farm is not None:
                             self.player.clear(self.scene)
@@ -300,6 +357,7 @@ class App:
                 for i in range(2):
                     self.camera[i] -= e.rel[i] / self.factor
 
+    # Cập nhật thời gian, chuyển động, bộ phát rồi camera. dt có đơn vị giây.
     def tick(self, dt):
         if not self.help:
             self.w.tick(dt)
@@ -310,6 +368,7 @@ class App:
                 self.walk(KEYS[self.held[-1]])
         self.layout()
 
+    # Vẽ một khung hình từ trạng thái đã có. Không gọi solve ở đây.
     def draw(self):
         s = self.screen
         a, b = s.get_size()
@@ -326,6 +385,7 @@ class App:
                 ceil(cut.h / self.factor),
             ).clip(frame.get_rect())
             s.blit(pg.transform.scale(frame.subsurface(src), cut.size), cut)
+        self.inspector.draw(self)
         rect(s, NAVY, (0, 0, a, 62))
         rect(s, NAVY, (0, b - 40, a, 40))
         rect(s, "#dda459", (0, 60, a, 2))
@@ -341,10 +401,7 @@ class App:
                         "B   /   SÂN TRỐNG"
                         if self.w.empty
                         else (
-                            "F"
-                            + str(self.farm + 1)
-                            + "   /   "
-                            + FARMS[self.farm][1].upper()
+                            "F" + str(self.farm + 1) + "   /   " + FARMS[self.farm][1].upper()
                             if self.farm is not None
                             else "B   /   SPROUT"
                         )
@@ -390,7 +447,7 @@ class App:
             self.map_button = pg.Rect(a - 229, 12, 162, 38)
             rect(s, "#28493e", self.map_button, border_radius=6)
             rect(s, "#607961", self.map_button, 1, 6)
-            tag = f"  {self.farm+1}/3" if self.farm is not None else ""
+            tag = f"  {self.farm + 1}/3" if self.farm is not None else ""
             text(s, "M   Đổi map" + tag + "  ›", a - 148, 31, 14, GOLD, True, True)
         r = self.w.bots[self.active]
         text(
@@ -417,13 +474,19 @@ class App:
                 tip = "F1–F3   Map     B   Sân     G   Lưới     C   Tọa độ     H   Phím"
             if self.farm is not None and wide:
                 lab = self.player
-                tip = f"P  {ENTRIES[lab.name]}   Enter  Chạy    F5  Mẫu    H  Phím"
+                tip = f"I  Bảng AI    P  {ENTRIES[lab.name]}    Enter  Chạy    H  Phím"
                 if lab.active:
                     tip = (
                         "Tạm dừng" if lab.paused else "Đang chạy"
                     ) + "   •   Space   /   N  Từng bước"
                 elif lab.outcome:
-                    tip = lab.outcome[:46]
+                    tip = (
+                        "I  Bảng AI   ·   " + ENTRIES[lab.name]
+                        if lab.result.path
+                        else lab.outcome[:38]
+                    )
+            if self.player.irrigation and wide:
+                tip = "Backspace  Thoát ca     Space  Dừng    N  Bước"
             if cell and a < 1110:
                 tip = "H   Phím"
             text(s, tip, a - (465 if wide and len(tip) > 20 else 193), b - 29, 13, PALE)
@@ -453,7 +516,7 @@ class App:
             if self.farm is not None:
                 text(
                     panel,
-                    "P  Chọn thuật toán     Enter  Chạy     F5  Phát đường mẫu",
+                    "J / K  Tự tưới     I  Bảng AI     4–9 / U  Ca nhanh     P / Enter  Chạy",
                     28,
                     452,
                     14,
@@ -472,6 +535,7 @@ class App:
                 panel = pg.transform.smoothscale_by(panel, min(a / 670, b / 540))
             s.blit(panel, panel.get_rect(center=s.get_rect().center))
 
+    # Vòng chính giới hạn tốc độ khung hình. Đọc sự kiện trước khi cập nhật.
     def run(self):
         clock = pg.time.Clock()
         while self.running:
@@ -486,4 +550,6 @@ class App:
 
 if __name__ == "__main__":
     game = App(collection=True)
+    game.inspect_ai = True
+    game.layout()
     game.run()

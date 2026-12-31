@@ -5,21 +5,27 @@ from astra_robots import draw_robot, robot_views
 from math import sin
 import pygame as pg
 from pygame.draw import ellipse, rect
-from claude_sprout import ClaudeSprout, BUILDINGS
+from claude_sprout import ClaudeSprout
 from world import CROPS
+from algorithms.irrigation import BEDS, DRY
 from scenery import text
 from landscapes import meadow, tile, plank, lake, bog, icon, pond_motion, PALETTES
 
 FARMS = [("sprout", "Sprout"), ("lotus", "Hồ Sen"), ("cider", "Đồi Táo")]
 
 
+# Bộ dựng hình dùng cho ba nông trại. Logic đường đi chỉ đọc JSON.
 class Fusion(ClaudeSprout):
     def __init__(self, w, number):
         self.number = number
         super().__init__(w)
         self.asset_source = "fusion"
+        self.irrigation = None
+        self.role = None
+        self.last_service = None
         self.trace = ()
         self.route = ()
+        self.checkpoints = ()
         self.views = robot_views()
         # Own the crop frames, leaving the cached original pack untouched.
         self.pack = dict(self.pack)
@@ -34,6 +40,7 @@ class Fusion(ClaudeSprout):
                 pics.append(image)
             self.pack["crops"][k] = pics
 
+    # Dựng nền một lần khi đổi bản đồ, tránh vẽ lại từng viên gạch.
     def _build_base(self):
         w = self.world
         s = self.number
@@ -130,6 +137,7 @@ class Fusion(ClaudeSprout):
             }[k]
             d.blit(icon(k, a, b), (x + (64 - a) // 2, y + 62 - b))
 
+    # Số 3 trên ô bùn là nhãn hiển thị. Phí thật lấy từ world.cost.
     def _build_overlays(self):
         super()._build_overlays()
         self.labels.fill((0, 0, 0, 0))
@@ -153,19 +161,67 @@ class Fusion(ClaudeSprout):
                 )
         for u, v in self.world.terrain:
             x, y = u * 64 + 32, v * 64 + 53
-            rect(
-                self.labels, (26, 45, 44, 223), (x - 20, y - 9, 40, 18), border_radius=3
-            )
+            rect(self.labels, (26, 45, 44, 223), (x - 20, y - 9, 40, 18), border_radius=3)
             text(self.labels, f"{u},{v}", x, y, 12, center=True)
 
+    # Bỏ lớp nhân vật cũ vì paint_foreground sẽ vẽ robot ở độ phân giải cao.
     def paint_actor(self, d, r, i, t, x, y):
         # The original Astra details are rendered at 64 px per tile after the base pass.
         pass
 
+    # Vẽ theo thứ tự y để robot ở dưới có thể che robot ở trên.
     def paint_foreground(self, s, shown, t):
         for i, r in sorted(shown, key=lambda item: item[1].xy[1]):
             draw_robot(s, r, self._dirs[i], i, t, self.ambient)
 
+        # Biểu tượng xuất hiện sau giao dịch, không xuất hiện khi mới lập kế hoạch.
+        if self.role:
+            for site, marker in self.role.badges.items():
+                x, y = self.role.centers[site]
+                rect(s, "#112e37", (x - 44, y - 16, 88, 32), border_radius=6)
+                rect(s, "#8cf4bb", (x - 44, y - 16, 88, 32), 2, border_radius=6)
+                text(s, marker, x, y, 16, "#8cf4bb", True, True)
+        if self.irrigation:
+            if self.last_service:
+                site, start = self.last_service
+                progress = (t - start) / 0.75
+                if site in BEDS and 0 <= progress < 1:
+                    # Tia nước pixel từ robot tới từng cây. Chỉ là hiệu ứng.
+                    ox, oy = self.irrigation.pos
+                    for (x, y), kind in self.world.terrain.items():
+                        if kind != site:
+                            continue
+                        for i in range(3):
+                            k = progress * 1.4 - i * 0.16
+                            if 0 < k < 1:
+                                u = round(32 + 64 * (ox + (x - ox) * k))
+                                v = round(30 + 64 * (oy + (y - oy) * k) - 200 * k * (1 - k))
+                                rect(s, "#1664ab", (u - 4, v - 4, 9, 10))
+                                rect(s, "#82e9fd", (u - 2, v - 3, 5, 6))
+            self.water_badges(s)
+
+    def water_badges(self, s):
+        # Lớp phủ pixel. Các biểu tượng không thay đổi ô hay va chạm.
+        session = self.irrigation
+        for kind, amount in session.moisture.items():
+            if kind not in session.markers:
+                continue
+            x, y = session.markers[kind]
+            x, y = round(64 * x + 32), round(64 * y - 16)
+            dry = amount < DRY
+            selected = session.leg and session.leg.site == kind
+            col = "#ffdd80" if selected else "#85ddff" if dry else "#8cf4bb"
+            rect(s, "#112e37", (x - 50, y - 16, 100, 32), border_radius=7)
+            rect(s, col, (x - 50, y - 16, 100, 32), 2, border_radius=7)
+            if dry:
+                for i, w in enumerate((1, 2, 3, 4, 4, 3, 2)):
+                    rect(s, "#62c9ff", (x - 34 - 2 * w, y - 11 + 3 * i, 4 * w, 3))
+                rect(s, "#e7fcff", (x - 39, y, 3, 5))
+            else:
+                pg.draw.lines(s, col, False, [(x - 43, y), (x - 37, y + 6), (x - 26, y - 7)], 4)
+            text(s, f"{BEDS[kind][0]} {amount}%", x + 10, y, 16, col, True, True)
+
+    # Chấm xanh đánh dấu lượt xét. Đường vàng nối các ô kề trong path.
     def environment(self, d, t):
         for u, v in self.trace:
             pg.draw.circle(d, "#2a8294", (u * 32 + 16, v * 32 + 16), 3)
@@ -173,15 +229,22 @@ class Fusion(ClaudeSprout):
             points = [(u * 32 + 16, v * 32 + 16) for u, v in self.route]
             pg.draw.lines(d, "#92432e", False, points, 4)
             pg.draw.lines(d, "#fff2aa", False, points, 2)
+        if self.trace and not self.route:
+            u, v = self.trace[-1]
+            pg.draw.circle(d, "#164951", (u * 32 + 16, v * 32 + 16), 9, 2)
+            pg.draw.circle(d, "#f6ffdc", (u * 32 + 16, v * 32 + 16), 6, 1)
+        for i, (u, v) in enumerate(self.checkpoints, 1):
+            at = (u * 32 + 24, v * 32 + 8)
+            pg.draw.circle(d, "#143838", at, 7)
+            pg.draw.circle(d, "#ffdf90", at, 7, 1)
+            text(d, i, *at, 9, "#fff9df", True, True)
         if not self.ambient or self.world.empty:
             return
         if self.number == 1:
             pond_motion(d, t)
         if self.number == 2:
             for i in range(12):
-                a, b = (i * 73 + int(t * 6 + 4 * sin(i + t))) % 640, (
-                    i * 59 + int(t * 8)
-                ) % 384
+                a, b = (i * 73 + int(t * 6 + 4 * sin(i + t))) % 640, (i * 59 + int(t * 8)) % 384
                 if self.world.terrain[a // 32, b // 32] != "grass":
                     continue
                 rect(d, "#c45527", (a, b, 4, 2))

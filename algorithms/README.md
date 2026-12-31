@@ -1,85 +1,54 @@
-# Thêm thuật toán và quan sát robot
+# Bắt đầu đọc code từ đâu?
 
-[Trang chính](../README.md) · [Môi trường](../ENVIRONMENT.md) · [Mã giao diện](api.py) · [Đường mẫu](demo.py)
+Chạy `python lab.py bfs --goal 4 5 --trace` ở thư mục có main.py. Mở [BFS](bfs.py) trước, đặt breakpoint ở frontier.popleft() và problem.is_goal(child.state). Sau đó mở [API](api.py) để xem problem.actions loại ô ngoài map, cây và robot khác. Toàn bộ tệp trong thư mục này chạy độc lập với pygame.
 
-## 1. Chọn đúng tệp
-
-| Robot đề xuất | Mô-đun | Tệp cần sửa | Đích |
-| --- | --- | --- | --- |
-| Aqua | BFS | [bfs.py](bfs.py) | Bắt buộc |
-| Aqua | A* | [astar.py](astar.py) | Bắt buộc |
-| Terra | Hill Climbing | [hill_climbing.py](hill_climbing.py) | Tùy bài toán |
-| Terra | CSP với Backtracking | [backtracking.py](backtracking.py) | Tùy bài toán |
-| Scout | AND–OR Search | [and_or.py](and_or.py) | Tùy bài toán |
-| Scout | Minimax | [minimax.py](minimax.py) | Tùy bài toán |
-| Mở rộng | UCS | [ucs.py](ucs.py) | Bắt buộc |
-
-Mỗi tệp có một hàm `solve(problem: Problem) -> Result`. Thay dòng `raise NotImplementedError(...)` bằng phần xử lý của bạn. Các tệp đã có trong danh sách chọn của [lab.py](../lab.py). Giữ mã thuật toán trong thư mục này, tách khỏi pygame và vòng lặp vẽ.
-
-## 2. Đọc dữ liệu
-
-Ứng dụng chụp trạng thái khi các robot đứng yên. Tọa độ là `(x, y)`, góc trên trái là `(0, 0)`. Sang phải tăng x, đi xuống tăng y. Trên ba bản đồ chính, x từ 0 đến 19 và y từ 0 đến 11.
-
-| Dữ liệu trong problem | Ý nghĩa |
-| --- | --- |
-| map_id, width, height, practice | Tên map, số cột, số hàng, có đang ở sân trống hay không |
-| robot, start, goal | Tên robot, vị trí hiện tại và cờ đích. Khi chưa đặt cờ, goal là None |
-| terrain[cell], costs[kind] | Loại ô và phí vào ô. Loại ô không có trong costs thì bị chặn |
-| blocked | Các ô do robot khác chiếm. Tập này rỗng trên sân tập |
-| walkable(cell) | Kiểm tra cả biên, địa hình và robot khác |
-| neighbors(cell) | Sinh từng cặp (ô kề hợp lệ, phí vào ô đó) theo thứ tự phải, xuống, trái, lên |
-
-Để xem dữ liệu thật, mở Python trong thư mục gốc và thử đoạn sau.
-
-```python
-from world import ROOT, World
-from algorithms.api import snapshot
-
-world = World(ROOT / "maps/cider.json")
-p = snapshot(world, "cider", 0, (8, 5))
-print(p.robot, p.start, p.goal)
-print(list(p.neighbors(p.start)))
+```mermaid
+flowchart TD
+    UI["main.py nhận phím"] --> P["playback.Player.start"]
+    P --> S["snapshot từ World"]
+    CLI["lab.py cli"] --> S
+    S --> R["lab.run"]
+    R --> D["solve trong algorithms"]
+    D --> M["Planner nối chặng nhiệm vụ"]
+    M --> A["A* tới ô kề"]
+    D --> V["validate Result"]
+    A --> V
+    V --> C["In bảng CLI"]
+    V --> B["Player.tick"]
+    B --> I["inspector.py và fusion.py"]
+    B --> W["World.step kiểm va chạm"]
 ```
 
-Kiểm tra ô (5,5) có phí 3 và ô (4,4) có phí 1. Khi cần tới luống hoặc công trình, hãy chọn ô đi được sát cạnh. Đi chéo và đi xuyên luống đều bị chặn.
+## Đối chiếu với tài liệu
 
-## 3. Trả kết quả
+| Tệp | Hàm cần xem | Mốc đối chiếu |
+|---|---|---|
+| [bfs.py](bfs.py) | BFS | AI Search Lab, thử gốc rồi thử con mới trước enqueue. deque và frontier_states tách khỏi explored |
+| [bfs_aqua.py](bfs_aqua.py) | solve | Sổ Aqua tr. 27, thử đích khi POP, chọn bằng V |
+| [astar.py](astar.py) | A_STAR_SEARCH | Greedy_AStar, tìm existing rồi remove và insert nếu f giảm. Không mở lại explored với h nhất quán của map |
+| [ucs.py](ucs.py) | UCS | AI Search Lab, frontier_cost, bỏ bản đã xét. Hòa g thì ưu tiên thứ tự vào |
+| [hill_climbing.py](hill_climbing.py) | HILL_CLIMBING | Hill_Climbing, chọn max, dừng khi điểm không tăng. Lịch là trạng thái, điểm bằng âm chi phí |
+| [backtracking.py](backtracking.py) | BACKTRACKING_SEARCH, BACKTRACK | Ảnh 2 và notebook CSP_Backtracking, biến đầu chưa gán. Không tự chọn MRV hay gọi INFERENCE |
+| [and_or.py](and_or.py) | AND_OR_SEARCH, OR_SEARCH, AND_SEARCH | Notebook AND_OR_Search, tăng giới hạn sâu từ 0 đến 20, tối đa 50.000 lượt OR. Lưu cây Plan theo nhãn cảm biến |
+| [minimax.py](minimax.py) | MINIMAX_SEARCH, MAX_VALUE, MIN_VALUE | Đề cương phần đối kháng và sổ Aqua tr. 24. Trả thêm điểm để hiển thị. Không cắt tỉa |
+| [ac3.py](ac3.py) | ac3, REVISE | Bài phụ trên lớp. Hàng đợi tới khi rỗng hoặc có miền rỗng |
+| [forward_checking.py](forward_checking.py) | INFERENCE, BACKTRACK | Bài phụ từ notebook CSP_Forward_Checking. Dùng một CSP mới cho mỗi lần gọi vì miền có thể đã bị thu hẹp khi thành công |
 
-- `path` gồm cả ô đầu và ô cuối. Mỗi bước phải sang đúng một ô kề. Khi start trùng goal, trả `(problem.start,)` để biểu diễn 0 bước. Tổng phí bỏ qua ô đầu.
-- `visited` chứa các ô hợp lệ theo thứ tự bạn muốn phát. Chúng có thể cách xa nhau. Để so sánh BFS và A*, nhóm nên thống nhất ghi một lượt cho mỗi lần mở rộng một nút.
-- `note` giải thích quyết định hoặc lý do không có đường. Trường này bắt buộc khi `path` rỗng. Nếu chỉ có kết quả lập lịch, trả `Result(note="...")` và đọc ghi chú đầy đủ trong terminal.
+Đây là bản áp dụng trên lưới. Mã lab dùng action riêng, trên farm mỗi action là ô kế tiếp. BFS và A* ghép parent thành dãy ô kể cả gốc. Ngoài kết quả, code ghi thêm các bước để phát chậm. Bài AND–OR giữ nhãn wet/dry cho từng trạng thái kết quả. Không dùng độ ẩm làm điểm số Minimax. Các bài IDS, Greedy, Local Beam và Belief DFS trong tài liệu tham khảo nằm ngoài sáu thuật toán của nhóm.
 
-Ví dụ dưới đây kiểm tra bộ phát trên F1 với Aqua, đích (3,5). Đây là một bước cố định để thử giao diện. Có thể chạy trong Python từ thư mục gốc mà không sửa tệp nào.
+## Dữ liệu chạy qua hệ thống
 
-```python
-from world import ROOT, World
-from algorithms.api import Result, snapshot, validate, cost
+- [api.py](api.py) tạo Problem bất biến lúc robot đứng yên. Gốc tọa độ ở trên trái. Đi phải, xuống, trái, lên. Không đi chéo. Khi robot khác chiếm ô, ô đó bị chặn. Kiểm tra địa hình và va chạm lần nữa trong World.step.
+- [routing.py](routing.py) chứa Node, cha, độ sâu, phí, PriorityQueue và hàm truy đường. A* dùng cấu trúc từ lab, tìm min trên các nút đang chờ. Điều này dễ theo dõi với lưới 20 × 12.
+- [missions.py](missions.py) dùng A* từ vị trí hiện tại tới các ô kề hợp lệ. Mỗi chặng chọn phí thấp nhất, rồi số ô và tọa độ. Không cộng hai lần điểm nối. Tối ưu từng chặng chưa bảo đảm tối ưu cả chuyến.
+- solve(problem) trả Result. path gồm cả đầu và cuối. visited chỉ gồm các POP hợp lệ trong bộ giải điều hướng. frames cùng thứ tự visited. stops gắn hành động vào chỉ số của path, hai hành động có thể dùng cùng vị trí. Nếu không có đường, trả Result(note="lý do") với path rỗng.
+- lab.run kiểm tra đầu vào, gọi đúng module và validate trước khi robot di chuyển. compare dùng cùng ảnh chụp bản đồ. Chỉ khi đi vào ô mới thì bộ đếm thực tế mới tăng. Màn hình có thể rút gọn Q, CLI --trace cho xem đầy đủ.
 
-p = snapshot(World(ROOT / "maps/sprout.json"), "sprout", 0, (3, 5))
-r = Result(path=((2, 5), (3, 5)), visited=((2, 5),), note="Thử một bước")
-print(validate(p, r))
-print(len(r.path) - 1, cost(p, r.path))  # 1 1
-```
+## Kiểm thử khi thay đổi
 
-Bộ kiểm tra xác nhận đường hợp lệ. Để chứng minh tối ưu, nhóm cần viết test riêng có kết quả đối chiếu.
+Chạy unittest từ thư mục cha. test_aqua.py tính lại đường ngắn nhất và phí rẻ nhất bằng nới lỏng cạnh độc lập cho mọi đích Aqua tới được. test_inspector.py điều khiển cửa sổ ảo bằng sự kiện. test_missions.py kiểm tra cả nhánh vô nghiệm và chặn lối. test_class.py kiểm thứ tự thử từng màu, hoàn tác và cách dừng ở đích.
 
-## 4. Chạy và quan sát
 
-Trong môi trường đã cài, chạy từ thư mục gốc. Trên Windows có thể thay `python` bằng `.\.venv\Scripts\python.exe`.
+## Ca tưới tự động
 
-```sh
-python lab.py demo --map sprout
-python lab.py demo --map lotus
-python lab.py demo --map cider
-python -B -m unittest discover -s tests -v
-```
-
-Sau khi viết BFS, chạy `python lab.py bfs --map sprout --robot Aqua --goal 6 5`. Đường ít bước nhất có 4 bước. Nếu tệp còn trống, chương trình báo chưa được viết. Thêm `--practice` để thử thuật toán của bạn trên sân cỏ trống.
-
-Trong cửa sổ, khởi động lại sau khi sửa mã, chọn F1, robot 1, nhấp (6,5), nhấn P đến BFS rồi Enter. Các chấm xanh cho biết lượt duyệt, đường vàng là lộ trình. Nhấn Space để dừng, nhấn N từng lần sau khi robot dừng ở ô. F5 luôn quay về đường mẫu của Aqua.
-
-Hàm solve chạy xong rồi mới phát lại. Space và N điều khiển phần phát. Hãy giới hạn số vòng lặp hoặc độ sâu khi thử bài lớn để cửa sổ vẫn phản hồi.
-
-## 5. Với lập lịch và tìm kiếm đối kháng
-
-Problem hiện chỉ chứa trạng thái di chuyển. Hạn việc, độ ẩm, kết quả đo và hành động đối thủ phải do nhóm định nghĩa trong dữ liệu thử riêng. Giữ bộ giải chính độc lập, dùng solve để chuyển kết quả thành ghi chú hoặc một đường cụ thể. Một lịch nhiều chuyến hay cây chiến lược cần kiểm thử cấu trúc riêng. Bộ phát hiện chỉ trình diễn một đường trong một lần chạy.
+Bấm J hoặc K để áp dụng BFS hoặc A* vào nhiệm vụ tưới đủ bốn luống. Xem [luồng quyết định và số liệu đã đo](../docs/Aqua_Auto.md).

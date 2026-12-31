@@ -1,3 +1,4 @@
+# Nạp hình một lần và giữ trong cache. Fusion kế thừa phần dựng nền và camera.
 """Claude Sprout: 2.5D pixel-art renderer for the Sprout map.
 
 Logical canvas 640 x 384 (20 x 12 cells of 32 px), scaled exactly 2x with

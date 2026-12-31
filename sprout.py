@@ -1,3 +1,4 @@
+# Bộ vẽ Sprout cũ để đối chiếu đồ họa. Bản đồ F1 hiện dùng Fusion.
 """Small board for tracing by hand. All art uses a 4x integer scale."""
 
 from math import sin
