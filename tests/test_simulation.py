@@ -112,6 +112,24 @@ class SimulationTests(unittest.TestCase):
             with self.subTest(case=case):
                 self.assertEqual(run(case), run(case))
 
+    def test_weather_scenario(self):
+        summary, _ = run("S05")
+        self.assertIn("WATER_A", summary["cancelled"])
+        self.assertEqual(summary["water"], 4)
+        self.assertNotIn("WATER", summary["done"])
+
+    def test_adversary_moves_with_scout(self):
+        f = self.f
+        f.events.trigger(f, "rival")
+        origin = f.rival
+        for _ in range(6):
+            f.step()
+            if f.rival != origin:
+                break
+        self.assertNotEqual(f.rival, origin)
+        _, _, move, reply = f.minimax
+        self.assertEqual((f.units["Scout"].position, f.rival), (move, reply))
+
     def test_long_runs(self):
         for key in ("sprout", "lotus", "cider"):
             f = Simulation(key)

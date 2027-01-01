@@ -33,6 +33,18 @@ class Decisions(unittest.TestCase):
         self.assertIsNone(task.assigned_robot)
         self.assertTrue(any("không khớp" in line for line in f.logs))
 
+    def test_impossible_deadline_does_not_delay_feasible_water(self):
+        f = self.f
+        for job in list(f.manager.live.values()):
+            f.cancel(job, "kiểm tra hạn chót")
+        late = f.manager.request("WATER", "B", resources={"nước": 2}, deadline=1)
+        available = f.manager.request("WATER", "A", resources={"nước": 3})
+        f.step()
+        self.assertIsNone(late.assigned_robot)
+        self.assertEqual(available.assigned_robot, "Aqua")
+        f.step()
+        self.assertEqual(late.status, "CANCELLED")
+
     def test_capacity_battery_and_access(self):
         f = self.f
         task = f.manager.request("WATER", "A", 10, {"nước": 3})

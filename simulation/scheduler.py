@@ -62,7 +62,9 @@ def dispatch(farm):
             slots.sort(key=lambda slot: slot.robot != "Scout")
         domains[job.task_id] = slots
         deadlines[job.task_id] = job.deadline + 1 if job.deadline is not None else None
-        if any(not s.violation for s in slots):
+        # Một việc chắc chắn quá hạn không được giữ chỗ của việc khác cùng loại.
+        limit = deadlines[job.task_id]
+        if any(not s.violation and (limit is None or s.end <= limit) for s in slots):
             chosen.add(kind)
 
     # B2. Tìm nhóm lớn nhất trước, giữ thứ tự ưu tiên khi hòa.
