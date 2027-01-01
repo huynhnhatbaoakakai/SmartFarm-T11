@@ -52,3 +52,11 @@ Chạy unittest từ thư mục cha. test_aqua.py tính lại đường ngắn n
 ## Ca tưới tự động
 
 Bấm J hoặc K để áp dụng BFS hoặc A* vào nhiệm vụ tưới đủ bốn luống. Xem [luồng quyết định và số liệu đã đo](../docs/Aqua_Auto.md).
+
+## Phase 2 · Auto
+
+- [task_assignment.py](task_assignment.py) mở rộng CSP của Lab. Slot lưu thời điểm bắt đầu và kết thúc loại trừ. Assignment.consistent kiểm tra nguyên nhân loại từ kế hoạch tuyến, hạn chót và giao lịch. Dùng nguyên BACKTRACK trong [backtracking.py](backtracking.py).
+- [adversarial_navigation.py](adversarial_navigation.py) tạo cây từ Position, tính điểm theo phí, khoảng cách và độ an toàn. Tại gốc, search trả cả các lựa chọn MAX và phản ứng MIN. Bài phím U vẫn dùng [minimax.py](minimax.py).
+- [Routes.plan](../simulation/routing.py) gọi BFS cho INSPECT, A* cho các chặng khác, dùng lại Planner.adjacent và thông số tưới. [scheduler.optimize](../simulation/scheduler.py) chấm từng hoán vị bằng tổng phí chặng. [environment.policy](../simulation/environment.py) tạo cây AND–OR mà observe và mưa cùng tra cứu.
+
+Xem [chi tiết sáu thuật toán](../docs/ALGORITHMS.md), [S04](../docs/TASK_ASSIGNMENT.md) và [bài ôn](../docs/ORAL_EXAM.md).

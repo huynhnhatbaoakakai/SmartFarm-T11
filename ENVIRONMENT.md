@@ -5,19 +5,23 @@
 ## 1. Chọn gói
 
 - [ ] Giải nén toàn bộ, mở thư mục SmartFarm_T11 có main.py, assets, maps, algorithms và tests.
-- [ ] Windows 64 bit có sẵn runtime trong gói Win64. Mở Play.cmd, Check.cmd hoặc Trace.cmd ngay. Nếu dùng dòng lệnh ở thư mục này, thay python bằng `.\runtime\python.exe -X utf8 -B`.
+- [ ] Win64 Portable chỉ có runtime nếu người đóng gói thêm Python. Mở Play.cmd, Check.cmd hoặc Trace.cmd ngay. Nếu dùng dòng lệnh ở thư mục này, thay python bằng `.\runtime\python.exe -X utf8 -B`.
 - [ ] Bản Source không chứa runtime. Tạo môi trường Python 3.12 như dưới đây. Trên máy không có màn hình, dùng lab.py hoặc chạy tests với SDL_VIDEODRIVER và SDL_AUDIODRIVER đặt thành dummy.
 
 ## 2. Tạo môi trường riêng
 
-### Windows 10/11 · PowerShell hoặc CMD
+### Windows 10/11 · GitHub Source
+
+Nhánh `feature/multi-robot-simulation` không chứa Python. Cài Python 3.12 theo [README](README.md) nếu lệnh kiểm tra phiên bản thất bại. Chạy `.\Setup.cmd` để tạo môi trường và cài pygame-ce. Script thử py -3.12 trước, rồi tìm python hoặc py -3 đúng phiên bản 3.12. Nếu đã có .venv, script dùng lại môi trường này. Kiểm tra phiên bản in ở dòng đầu. Nếu sai, đóng IDE và đổi tên thư mục .venv cũ trước khi chạy Setup lại.
+
+Các lệnh PowerShell tương đương ở dưới. Tất cả script chạy từ thư mục dự án kể cả khi mở bằng nhấp đúp.
 
 ```powershell
 py -3.12 --version
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -c "import pygame; print(pygame.version.ver)"
-.\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -X utf8 -B -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe lab.py demo --map cider
 .\.venv\Scripts\python.exe main.py
 ```
@@ -36,6 +40,10 @@ python main.py
 ```
 
 ## 3. Xác nhận trước khi demo
+
+- [ ] Chạy `.\Check.cmd` và `.\Trace.cmd` để xem bài CSP đa robot S04 sau phần Lab.
+- [ ] F6 → Space rồi N. Xem tick, chọn Terra và kiểm tra lượng phân trước/sau giao dịch.
+- [ ] Nếu bị lỗi in tiếng Việt khi chuyển hướng đầu ra, thêm `-X utf8` ngay sau python.exe. Script CMD đã bật sẵn.
 
 - [ ] Trong VS Code, chọn **Python → Select Interpreter** và trỏ tới Python trong `.venv`.
 - [ ] Phiên bản pygame-ce là 2.5.6 và bộ kiểm thử kết thúc bằng `OK`.
