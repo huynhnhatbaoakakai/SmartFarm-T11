@@ -4,13 +4,17 @@
 
 Nông trại có bốn giống cây và ba robot. Mục tiêu T11 là phát hiện luống cần chăm sóc, tìm ô phục vụ an toàn, phân công theo khả năng mang vật tư, pin và thời hạn, rồi điều chỉnh lịch khi mưa hoặc đường đi thay đổi. Có thể chạy từng thuật toán để vấn đáp hoặc xem cả đội làm việc theo tick.
 
-![SmartFarm Auto, Sprout ở tick 15](review/auto_1366.png)
+**Chạy lần đầu trên Windows** · Từ thư mục có `main.py`, chạy `.\Setup.cmd` với Python 3.12 rồi `.\Play.cmd`. Game mở ở **Nông trại** trên Hồ Sen và chờ bạn bấm **Bắt đầu**. Bấm **N** để đi từng tick. Bấm **F6** hoặc chọn **Phòng AI** để thử một thuật toán riêng.
 
-[Ảnh Hồ Sen 1920 × 1080](review/auto_1920.png) · [Demo và số liệu](docs/DEMO_GUIDE.md) · [Vấn đáp toàn nhóm](docs/ORAL_EXAM.md) · [Thay đổi Phase 2](docs/CHANGELOG.md)
+![Nông trại trên Hồ Sen sau một lần bấm N](review/simple_farm.png)
+
+Cờ trong Nông trại là đích của chặng đang chạy. Chọn thẻ robot hoặc bấm vào robot để xem việc, pin và kho. Nhấp vào luống để xem số đo. Dùng **I** mở Nhật ký. **Esc** đóng bảng đang mở. Khi chuyển tab, chỉ phiên đang hiển thị tiếp tục chạy. Đổi bản đồ hoặc đặt lại sẽ làm mới riêng phiên đó.
+
+[Phòng AI và hàng đợi A*](review/simple_lab.png) · [Demo và số liệu](docs/DEMO_GUIDE.md) · [Vấn đáp toàn nhóm](docs/ORAL_EXAM.md) · [Thay đổi Phase 2](docs/CHANGELOG.md)
 
 | Nội dung | Algorithm Lab | SmartFarm Auto |
 |---|---|---|
-| Bắt đầu | Mở game, chọn bài hoặc đặt cờ | F6 rồi Space hoặc Start Simulation |
+| Bắt đầu | F6, chọn bài hoặc đặt cờ | Space hoặc Bắt đầu |
 | Robot | Một robot chạy bài, hai robot còn lại giữ vị trí | Ba robot cùng đề xuất bước, giữ ô nguồn và ô đích |
 | Quan sát | Frontier, Explored, POP, đường và chi phí | Nhấp robot hoặc cây, đọc lịch, pin, hàng chờ, thời tiết và log |
 | Trạng thái | Có thể chạy lại ca chuẩn bằng phím tắt | Giữ pin, nước, phân và lịch sử khi chọn robot hoặc về Lab |
@@ -27,9 +31,9 @@ Nông trại có bốn giống cây và ba robot. Mục tiêu T11 là phát hi�
 | AND–OR | Tạo kế hoạch cho đo khô/ẩm và đo lại khi mưa | S05 hủy tưới sau khi đủ ẩm |
 | Minimax | Scout chọn bước trước phản ứng của đối thủ | S06 ghi MAX, MIN, độ sâu và giá trị từng ô |
 
-### Tài liệu Lab phiên bản trước
+### Sổ ôn chung cho nhóm
 
-Các PDF dưới đây được giữ nguyên cho bài cũ. Dùng hướng dẫn trên nhánh này cho cài đặt từ GitHub, Auto và kết quả Phase 2.
+Cả ba PDF đều có sáu thuật toán, so sánh với UCS, ví dụ chạy tay và sáu ca S01–S06. Trong sổ A–Z, xem trang 5 để dùng phím, 78 để hiểu cờ, 85 để chạy Nông trại, 87 để giải thích ba lần quay lui và 91 để tra mã Phase 2. Trong sổ Terra và Scout, xem trang 46–51 để ôn mô phỏng và câu hỏi chéo.
 
 **[Sổ tay A–Z, có mã Python và bài ôn](docs/SmartFarm_A_Z.pdf)** · [Cài môi trường](ENVIRONMENT.md) · [Giao diện bộ giải](algorithms/README.md) · [Hướng dẫn đóng góp](CONTRIBUTING.md) · [Tài nguyên đồ họa](docs/ASSETS.md)
 
@@ -37,14 +41,25 @@ Các PDF dưới đây được giữ nguyên cho bài cũ. Dùng hướng dẫn
 
 Mỗi người cần tự chạy cả ba robot, phân tích sáu thuật toán và giải thích từ phím bấm đến thay đổi tài nguyên. Cả hai bản vấn đáp đều có đủ nội dung này. Dùng trang 27–28 cho 12 câu tự kiểm tra, trang 29–36 cho 28 câu hỏi chéo kèm vị trí trong code và trang 37 để đổi vai. Trang 38 có bài thực hành riêng. Tra nguyên mã các mô-đun chính trong sổ A–Z từ trang 29.
 
-![Aqua về tháp lấy nước sau hai luống đầu, Đồi Táo](review/irrigation.png)
+![Phòng AI, Đồi Táo, A* ở lượt POP thứ sáu](review/simple_lab.png)
 
 ## 1. Lấy đúng phiên bản
 
-Chọn nhánh **feature/multi-robot-simulation** trên GitHub và bấm **Code → Download ZIP**, sau đó giải nén. Hoặc dùng Git từ thư mục cha.
+**Nếu đã clone** hãy lưu các thay đổi cục bộ trước khi chuyển nhánh. Dòng fetch dưới đây dùng được cả với bản clone chỉ lấy một nhánh.
+
+```powershell
+git fetch origin feature/simple-farm-ui:refs/remotes/origin/feature/simple-farm-ui
+git switch feature/simple-farm-ui
+.\Setup.cmd
+.\Play.cmd
+```
+
+Nếu Git chưa tự tạo nhánh cục bộ, dùng `git switch -c feature/simple-farm-ui origin/feature/simple-farm-ui`. Khi đã ở đúng nhánh và cần cập nhật lần sau, dùng `git pull --ff-only origin feature/simple-farm-ui`.
+
+**Máy mới** · Chọn nhánh **feature/simple-farm-ui** trên GitHub và bấm **Code → Download ZIP**, sau đó giải nén. Hoặc dùng Git từ thư mục cha.
 
 ```sh
-git clone --branch feature/multi-robot-simulation --single-branch https://github.com/huynhnhatbaoakakai/SmartFarm-T11.git
+git clone --branch feature/simple-farm-ui --single-branch https://github.com/huynhnhatbaoakakai/SmartFarm-T11.git
 cd SmartFarm-T11
 ```
 
@@ -52,9 +67,9 @@ Mở thư mục chứa `main.py`, `maps/`, `assets/`, `algorithms/`, `tests/` v�
 
 ## 2. Cài đặt và chạy
 
-### Win64 Portable
+### Gói Win64 có sẵn runtime (tùy phiên bản)
 
-Giải nén toàn bộ. Mở **Play.cmd** để chạy, **Check.cmd** để kiểm thử, **Trace.cmd** để xem A*, AC-3 và ví dụ CSP, **Water.cmd** để đo các ca tưới. Nếu có `runtime/python.exe`, các tệp cmd dùng bản này trước. Dùng lệnh trực tiếp trong PowerShell khi cần chọn Python khác.
+Gói cũ có thể thiếu Phase 2. Dùng GitHub Source ở dưới để có đúng giao diện mới. Giải nén toàn bộ. Mở **Play.cmd** để chạy, **Check.cmd** để kiểm thử, **Trace.cmd** để xem A*, AC-3 và ví dụ CSP, **Water.cmd** để đo các ca tưới. Nếu có `runtime/python.exe`, các tệp cmd dùng bản này trước. Dùng lệnh trực tiếp trong PowerShell khi cần chọn Python khác.
 
 ### GitHub Source trên Windows
 
@@ -91,7 +106,7 @@ Các ví dụ dùng `python` bên dưới giả sử đã chọn đúng môi tr�
 
 ## 3. Demo nhanh trên lớp
 
-Trong Auto nhấn N đến tick 13 trên Sprout, nhấn Trigger Rain rồi I để xem WATER_A bị hủy. Reset rồi bật Đối thủ trước khi nhấn Space để xem MAX/MIN. Dòng Tự động bật/tắt sự kiện định kỳ riêng với các nút kích hoạt ngay. Thử nghiệm từ cùng seed bằng PowerShell sau khi cài bản Source.
+Trong Nông trại bấm **F1** để về Sprout. Nhấn **N** 13 lần rồi chọn **Sự kiện → Mưa** ở cột trái. Nhật ký tự mở, cuộn lên xem WATER_A bị hủy. Bấm **R** rồi chọn **Sự kiện → Đối thủ** ở cột trái trước khi nhấn Space để xem MAX/MIN. Cột phải chỉ bật/tắt sự kiện định kỳ. Thử nghiệm từ cùng seed bằng PowerShell sau khi cài bản Source.
 
 ```powershell
 $py = ".\.venv\Scripts\python.exe"
@@ -112,15 +127,17 @@ Thay S04 bằng S01 đến S06 để chạy riêng. [Sáu kịch bản và cách
 
 ### Bài riêng trong Lab
 
+Chọn **Phòng AI**. Để tự đặt đích, chọn BFS, A* hoặc UCS ở danh sách dưới bản đồ, nhấp ô trống rồi bấm **Bắt đầu**. Bấm **Giải thích** rồi **N** để theo dõi từng lượt POP. Các phím nhanh bên dưới đặt lại bài mẫu và tự chọn robot. Muốn giữ robot hiện tại, dùng **P** đến đúng thuật toán rồi **Enter**.
+
 1. **F3 → 4**, sau đó **5**. Cùng từ (4,5) tới (8,5), BFS đi 4 bước phí 10, A* đi 6 bước phí 6. Bấm Space rồi N để đối chiếu từng POP. Phím V chuyển cách dừng BFS, sau đó chạy lại 4.
 2. **F3 → J** và **K**. Cả hai chăm sóc cùng bốn luống. Quan sát đường qua bùn, lúc nạp nước và lúc ghé sạc. Sau mỗi ca chuẩn, bảng so sánh tính lại phương án kia từ cùng điều kiện đầu.
-3. **F1 → 7** để Terra cải thiện ABC thành BAC. Bấm **8** xem Terra bón K cho D, ghé kho, nhận N rồi bón cho B. Xem trạng thái vật tư dưới danh sách điểm ghé.
+3. **F1 → 7** để Terra cải thiện ABC thành BAC. Bấm **8** xem Terra bón K cho D, ghé kho, nhận N rồi bón cho B. Bấm Giải thích để xem vật tư và các điểm ghé.
 4. **9** để Scout đo ngô. **T → 9** đổi tình huống. Có ba chuỗi tín hiệu theo vòng khô hai lần, đủ ẩm ngay, khô rồi mưa. Khi đo lại thấy ẩm, Scout dừng mà chưa dùng nước tưới.
 5. **U** cho hai điểm MIN là 2 và 5. **L → U** tăng điểm lá thứ hai của lối trái từ 2 lên 7. MAX chuyển sang trái. Phím T và L chỉ áp dụng cho lần chạy tiếp theo.
 
 ## 4. Phím điều khiển
 
-**F6** chuyển qua lại giữa Lab và Auto. Cửa sổ rộng từ 1120 px còn có nút chuyển ở góc trái. F11 dùng chung.
+**F6** chuyển qua lại giữa Lab và Auto. **H** mở trợ giúp. **F11** dùng chung. Để mở giao diện cũ với thanh bên, chạy `.\.venv\Scripts\python.exe main.py --classic`.
 
 | Auto | Hành động |
 |---|---|
@@ -128,8 +145,8 @@ Thay S04 bằng S01 đến S06 để chạy riêng. [Sáu kịch bản và cách
 | 1–3, Tab, nhấp thẻ hoặc robot | Chọn robot và xem tuyến |
 | Nhấp luống, I, cuộn | Chi tiết cây, mở rộng log, xem lịch sử |
 | F1–F3, M, G, C, Esc | Chọn hoặc đổi map, lưới, tọa độ, về Lab |
-| Trigger Rain/Drought/Obstacle, Đối thủ, + Sâu bệnh, − Dinh dưỡng | Kích hoạt ngay cả khi dừng |
-| Dòng Tự động | Bật/tắt riêng từng sự kiện lặp |
+| Sự kiện → Mưa, Hạn, Vật cản, Đối thủ, Sâu bệnh, Thiếu phân | Kích hoạt ngay cả khi dừng |
+| Cột Tự động | Bật/tắt riêng từng sự kiện lặp |
 
 ### Phím trong Lab
 
@@ -139,7 +156,7 @@ Thay S04 bằng S01 đến S06 để chạy riêng. [Sáu kịch bản và cách
 | M hoặc [ và ], F4, F5 | Đổi nông trại, kho bản đồ cũ, phát lại tuyến mẫu cố định |
 | 1, 2, 3 hoặc Tab | Chọn Aqua, Terra, Scout hoặc đổi tuần tự |
 | WASD hoặc mũi tên | Đi tay và hủy phiên đang phát |
-| G, C, I, H | Bật/tắt lưới, tọa độ, Phòng AI, trợ giúp |
+| G, C, I, H | Bật/tắt lưới, tọa độ, Giải thích, trợ giúp |
 | Cuộn chuột hoặc +/−, kéo chuột phải, F, 0 | Thu phóng, di chuyển camera, theo robot, về toàn cảnh |
 | Nhấp đất, P, Enter | Đặt/bỏ cờ, chọn mô-đun, chạy từ vị trí hiện tại. Với nhiệm vụ, cờ là điểm ghé cuối |
 | 4, 5, 6, V | BFS, A*, UCS, đổi BFS giữa Lab và Sổ Aqua |
@@ -147,7 +164,7 @@ Thay S04 bằng S01 đến S06 để chạy riêng. [Sáu kịch bản và cách
 | 7, 8 | Terra chạy Hill Climbing hoặc CSP Backtracking |
 | 9, T | Scout chạy AND–OR hoặc đổi tín hiệu cho lần sau |
 | U, L | Scout chạy Minimax hoặc đổi bảng lợi ích |
-| Space, N, Backspace | Tạm dừng/tiếp tục, tiến một nhịp, hủy phiên |
+| Space, N, X, Backspace | Chạy hoặc dừng, tiến một nhịp, tốc độ, hủy phiên |
 | R, B, F11, Esc | Đặt lại, đổi sân trống, toàn màn hình, đóng trợ giúp/thoát |
 
 Các phím nhanh đặt lại vị trí ban đầu. P và Enter giữ robot đang chọn. Với sân trống không có cây, hãy dùng 4–6 hoặc chọn cờ cho bài tìm đường. F5 là chuỗi mẫu đã ghi, không dùng để đo thuật toán.
@@ -169,7 +186,9 @@ playback.py, inspector.py   Phát và hiển thị Lab
 world.py, maps/             Lưới, phí và va chạm
 algorithms/                 Bộ giải độc lập pygame
 simulation/                 Dữ liệu, lập lịch, giao thông, môi trường và CLI
-ui/                         Điều khiển và bảng Auto
+ui/compact.py               Hai tab, điều khiển, nhật ký và Giải thích
+ui/farm_style.py            Màu, chữ và biểu tượng
+ui/simulation_panel.py      Điều khiển Auto và bảng cũ
 assets/, fusion.py          Pixel art và kết xuất
 tests/, tools/              Kiểm thử và chụp ảnh
 docs/, review/              Tài liệu, PDF và ảnh thực tế
@@ -291,7 +310,7 @@ BFS bản Lab thử đích khi sinh con mới, bản Aqua thử khi POP. Trên S
 
 ## 8. Kiểm thử và sửa lỗi
 
-Bộ gốc gồm 106 bài. Xem [kết quả Phase 2](docs/TEST_RESULTS.md) và chạy `.\Check.cmd` hoặc dùng PowerShell. Khi kiểm thử trên Windows, mở thêm Play.cmd để xác nhận kích thước màn hình, phím Fn và hiển thị tiếng Việt trên máy trình bày.
+Bản này đạt **135/135** trên Linux với SDL giả lập, gồm 130 bài Phase 2 và 5 bài giao diện. Sáu ca seed 7 giữ nguyên số liệu sau khi đổi giao diện. Xem [kết quả Phase 2](docs/TEST_RESULTS.md) và chạy `.\Check.cmd` hoặc dùng PowerShell. Khi kiểm thử trên Windows, mở thêm Play.cmd để xác nhận kích thước màn hình, phím Fn và hiển thị tiếng Việt trên máy trình bày.
 
 ```powershell
 .\.venv\Scripts\python.exe -X utf8 -B -m unittest discover -s tests -v
@@ -313,7 +332,7 @@ Bộ gốc gồm 106 bài. Xem [kết quả Phase 2](docs/TEST_RESULTS.md) và c
 
 Auto lập lịch theo từng đợt xuất phát và kiểm tra lại khi bị chặn. Bảo đảm an toàn từng bước chưa chứng minh được mọi đội hình đều thoát kẹt. Hill Climbing tối ưu cục bộ, Minimax giới hạn độ sâu 4. Tháp và kho có nguồn cung vô hạn. Sâu làm giảm sức khỏe và tăng ưu tiên kiểm tra, chưa có phun thuốc. Phiên chỉ nằm trong RAM. Lab vẫn dùng các ca độc lập.
 
-Tạo nhánh riêng bằng `git switch -c feature/ten-cong-viec`, stage đúng tệp, chạy test và `git diff --cached --check`, commit rồi push nhánh và mở pull request về `feature/multi-robot-simulation`.
+Tạo nhánh riêng bằng `git switch -c feature/ten-cong-viec`, stage đúng tệp, chạy test và `git diff --cached --check`, commit rồi push nhánh và mở pull request về `feature/simple-farm-ui`.
 
 Khi sửa một thuật toán, giữ `solve(problem) → Result`, thêm test cho nghiệm, trường hợp biên và thất bại. Ghi lệnh tái hiện trong pull request. Không commit runtime, .venv, bộ nhớ đệm hay tài liệu riêng. [Xem quy trình Git](CONTRIBUTING.md).
 

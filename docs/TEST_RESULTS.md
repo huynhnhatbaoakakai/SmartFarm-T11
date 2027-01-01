@@ -1,5 +1,13 @@
 # Kết quả kiểm thử Phase 2
 
+## Giao diện hai tab · feature/simple-farm-ui
+
+Linux, Python 3.12.16, pygame-ce 2.5.6, trình điều khiển SDL dummy. Bản fa97bed qua 130/130. Bản hai tab qua **135/135**. [Năm bài bổ sung](../tests/test_compact.py) kiểm tra nhấp chuột khi co giãn, đổi tab và giữ tài nguyên, mưa ở tick 13, cờ BFS, dừng khi trợ giúp, tốc độ và phím tắt. Hai kích thước cửa sổ thử nghiệm là 1366 × 768 và 1920 × 1080.
+
+Kết quả `python -m simulation.scenarios all --seed 7` trùng khớp từng dòng trước và sau. [Ảnh Nông trại](../review/simple_farm.png) và [ảnh Phòng AI](../review/simple_lab.png) chụp từ pygame ở 1320 × 944. Chưa chạy lại trên Windows cho nhánh này. Số liệu Windows bên dưới thuộc phiên bản trước.
+
+## Phase 2 gốc · feature/multi-robot-simulation
+
 Windows, Python 3.12.10, pygame-ce 2.5.6, SDL 2.32.10. Lệnh dưới đây chạy tại thư mục gốc bản Source.
 
 ```powershell

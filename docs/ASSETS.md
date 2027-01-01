@@ -8,6 +8,7 @@
 | Công trình và cây | [atlas.json](../assets/fusion/astra/atlas.json) | Tên và khung cắt trong atlas.png. [landscapes.py](../landscapes.py) chọn biến thể theo bản đồ |
 | Nền luống và tháp nước Hồ Sen | [soil](../assets/fusion/soil/) và [tower_64x64.png](../assets/fusion/tower_64x64.png) | Các miếng đất ghép và tháp từ Anti V4 |
 | Đường và đạo cụ | [Claude](../assets/claude/sprites/) và [themes](../assets/themes/) | Ghép với cỏ, nước, bùn, rào và hiệu ứng của bộ vẽ |
+| Chữ giao diện mới | [Nunito Bold](../assets/nunito/Nunito_700Bold.ttf) | [SIL OFL 1.1](../assets/nunito/OFL.txt) · giữ giấy phép khi phân phối |
 | Phông chữ | [DejaVu](../assets/fonts-license.txt) | Giữ kèm thông tin giấy phép khi phân phối |
 | Ảnh kiểm tra | [review](../review/) | Mỗi bản đồ có ảnh thường và ảnh bật lưới |
 

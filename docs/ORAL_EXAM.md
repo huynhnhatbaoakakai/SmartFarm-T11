@@ -5,7 +5,7 @@ Mỗi người tự trình bày toàn bộ luồng. Một bạn điều khiển,
 ## Từ thao tác đến cây thay đổi
 
 1. Lab gọi Player.start, snapshot và lab.run. Result tách đường đi khỏi thứ tự POP. Player.tick phát từng bước, World.step kiểm tra ô và RoleState.apply thực hiện hành động tại mốc.
-2. Auto nhận F6 trong main.App.handle. SimulationPanel điều khiển Simulation.update và step. Ba robot giữ trạng thái riêng trong Unit. Crop dùng chung trong cả phiên.
+2. CompactUI.handle nhận F6 để chuyển tab. App.tick gọi Simulation.update. SimulationPanel.action xử lý lệnh N bằng Simulation.step. Ba robot giữ trạng thái riêng trong Unit. Crop dùng chung trong cả phiên.
 3. Khởi đầu có bốn việc kiểm tra. CSP gán đợt xuất phát. Một robot tới ô kề mới đo. Scout và hai robot hỗ trợ có thể tạo yêu cầu nước hoặc phân. Scout phụ trách tái kiểm tra và tránh đối thủ.
 4. TaskManager chống trùng. Hill Climbing cải thiện thứ tự bón. Routes.plan tính thử đường, pin, kho và sạc. CSP chốt người nhận, traffic.resolve giữ ô và tính phí. Simulation.perform kiểm tra lại nhu cầu rồi cập nhật tài nguyên.
 5. Nếu mưa khi Aqua đang đi, environment.trigger đọc nhánh mưa và đóng việc đã đủ ẩm. Phí đi trước đó vẫn giữ. Bảng bên phải lấy dữ liệu thật của phiên.

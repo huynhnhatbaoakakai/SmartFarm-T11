@@ -17,6 +17,7 @@ from playback import Player
 from lab import ENTRIES, PRESETS
 from inspector import Inspector
 from ui.simulation_panel import AUTO, SimulationPanel, tabs
+from ui.compact import CompactUI
 
 NAVY = "#142f30"
 PALE = "#b8cfbe"
@@ -578,8 +579,17 @@ class App:
         pg.quit()
 
 
+class SmartFarm(CompactUI, App):
+    """Giao diện mặc định, dùng lại bộ điều khiển App."""
+
+
 if __name__ == "__main__":
-    game = App(collection=True)
-    game.inspect_ai = True
-    game.layout()
+    import sys
+
+    if "--classic" in sys.argv:
+        game = App(collection=True)
+        game.inspect_ai = True
+        game.layout()
+    else:
+        game = SmartFarm()
     game.run()

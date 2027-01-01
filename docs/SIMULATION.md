@@ -1,10 +1,10 @@
 # Vận hành SmartFarm Auto
 
-[Ảnh Sprout](../review/auto_1366.png) · [Ảnh Hồ Sen](../review/auto_1920.png) · [Sáu ca mẫu](DEMO_GUIDE.md)
+[Nông trại](../review/simple_farm.png) · [Phòng AI](../review/simple_lab.png) · [Sáu ca mẫu](DEMO_GUIDE.md)
 
-Mở Play.cmd, nhấn F6, chọn F1/F2/F3. Space khởi động. N tiến một tick và giữ dừng. X chuyển 1×, 2×, 4×. R tạo lại ca. G/C bật lưới và tọa độ. F6 hoặc Esc trở lại Lab. Tab và các phím 1–3 chỉ thay robot quan sát.
+Play.cmd mở Nông trại trên Hồ Sen. F1/F2/F3 lần lượt chọn Sprout, Hồ Sen, Đồi Táo. Space khởi động. N tiến một tick và giữ dừng. X chuyển 1×, 2×, 4×. R tạo lại ca. G/C bật lưới và tọa độ. Esc đóng bảng đang mở. F6 chuyển sang Phòng AI. Tab và các phím 1–3 chỉ thay robot quan sát.
 
-Ở tốc độ 1×, mỗi 0,25 giây tích lũy sinh một tick. Một bước đi hay một giao dịch cần một tick. Chuyển động giữa hai ô dùng progress của World, không quyết định pin hay kết quả tìm đường. Khi dừng, thời gian không trôi. Các nút tạo biến cố trực tiếp vẫn áp dụng ngay. Nhấp I để mở rộng nhật ký, cuộn lên để xem quyết định cũ, đóng bảng mở rộng để xem chi tiết robot hoặc luống.
+Ở tốc độ 1×, mỗi 0,25 giây tích lũy sinh một tick. Một bước đi hay một giao dịch cần một tick. Chuyển động giữa hai ô dùng progress của World, không quyết định pin hay kết quả tìm đường. Khi dừng, thời gian không trôi. Các nút tạo biến cố trực tiếp vẫn áp dụng ngay. Bấm I để mở rộng nhật ký, cuộn lên để xem quyết định cũ, đóng bảng mở rộng để xem chi tiết robot hoặc luống.
 
 ## Trạng thái cây
 
@@ -30,7 +30,7 @@ Dòng **Tự động** bật tắt từng chu kỳ. Hàng trên và hai nút cu�
 | Chặn lối | 127 | Tắt | Đóng một ô trống ưu tiên trên tuyến trong 18 tick |
 | Đối thủ | 211 | Tắt | Xuất hiện gần Scout trong 16 tick và đáp theo MIN |
 
-Trigger Drought giảm ngay 55 điểm ẩm. Mưa và hạn giữ nhãn thời tiết 15 tick. Biến cố không ghi vào JSON. Đối thủ hoặc vật cản chỉ xuất hiện khi tìm được ô trống. Seed mặc định 7. Để đổi seed ở terminal, dùng `python -m simulation.scenarios S03 --seed 42 --trace`. Cùng seed cần cùng bản đồ, số tick và thứ tự thao tác.
+Sự kiện → Hạn giảm ngay 55 điểm ẩm. Mưa và hạn giữ nhãn thời tiết 15 tick. Biến cố không ghi vào JSON. Đối thủ hoặc vật cản chỉ xuất hiện khi tìm được ô trống. Seed mặc định 7. Để đổi seed ở terminal, dùng `python -m simulation.scenarios S03 --seed 42 --trace`. Cùng seed cần cùng bản đồ, số tick và thứ tự thao tác.
 
 ## Khi hai robot đối đầu
 

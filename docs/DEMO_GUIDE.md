@@ -13,7 +13,7 @@ $py = ".\.venv\Scripts\python.exe"
 & $py -X utf8 -m simulation.scenarios S06 --trace
 ```
 
-Nguồn [scenarios.run](../simulation/scenarios.py). Mặc định Sprout, seed 7, pin 50, bình 4, túi 4 N, bốn luống như [bảng dữ liệu](SIMULATION.md). Tổng bước và phí Auto cộng cả đội. S02 tính riêng Aqua. Mỗi số liệu bên dưới lấy từ lần chạy, không phải giá trị trả về cố định.
+Nguồn [scenarios.run](../simulation/scenarios.py). Các lệnh CLI dùng Sprout ngoài S02. Game mở ở Hồ Sen, bấm F1 để về Sprout. Đầu ca chuẩn dùng seed 7, pin 50, bình 4, túi 4 N, bốn luống như [bảng dữ liệu](SIMULATION.md). Tổng bước và phí Auto cộng cả đội. S02 tính riêng Aqua. Mỗi số liệu bên dưới lấy từ lần chạy, không phải giá trị trả về cố định.
 
 ## S01 · Normal Farm
 
@@ -47,13 +47,13 @@ Nguồn [scenarios.run](../simulation/scenarios.py). Mặc định Sprout, seed 
 ## S05 · Dynamic Weather
 
 - **Đầu và đích** — Ca chuẩn, cần ngừng tưới khi đã đủ ẩm và bảo toàn nước.
-- **Thao tác và ràng buộc** — Mưa ngay khi Aqua nhận WATER và đang trên đường tới luống. Chạy tổng 30 tick. Trên Sprout có thể bấm N đến tick 13 rồi Trigger Rain.
+- **Thao tác và ràng buộc** — Mưa ngay khi Aqua nhận WATER và đang trên đường tới luống. Chạy tổng 30 tick. Trên Sprout có thể bấm N đến tick 13 rồi chọn Sự kiện → Mưa ở cột trái.
 - **Thuật toán và dự kiến** — AND–OR tra nhánh đo lại, điều phối hủy yêu cầu đủ ẩm. Việc bón tiếp tục.
 - **Thực đo** — Tick 13 hủy WATER_A đang chạy và WATER_B, WATER_C đang chờ. Còn 4 nước, không tưới, đã bón hai lần, 65 bước phí 65.
 
 ## S06 · Adversarial Navigation
 
 - **Đầu và đích** — Tạo đối thủ cạnh Scout trước tick đầu. Scout cần tiến tới ô kiểm tra hợp lệ.
-- **Thao tác và ràng buộc** — Chạy 16 tick. Không chiếm ô đứng của nhau. Trong Auto, R → Đối thủ (hàng trên) → I → N.
+- **Thao tác và ràng buộc** — Chạy 16 tick. Không chiếm ô đứng của nhau. Trong Auto, F1 → Sự kiện → Đối thủ (cột trái) → N.
 - **Thuật toán và dự kiến** — Minimax sâu 4 sinh ứng viên và phản ứng từ lưới. Điểm lựa chọn MAX bằng giá trị nhỏ nhất trong phản ứng MIN.
 - **Thực đo** — 14 quyết định MAX. Lần cuối MAX chọn (12,6), MIN chọn (12,7), điểm bảo đảm −8. Cả đội đi 43 bước phí 43, xong 3 kiểm tra và 2 bón.
