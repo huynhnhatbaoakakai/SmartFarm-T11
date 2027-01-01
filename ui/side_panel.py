@@ -2,7 +2,7 @@
 
 import pygame as pg
 from ui.farm_style import (
-    ACCENTS, GREEN, INK, LINE, MUTED, NAMES_BOT, SIDE, WASH, WHITE, card, label, wrap,
+    ACCENTS, GREEN, INK, LINE, MUTED, NAMES_BOT, SIDE, WASH, WHITE, card, label, pen, wrap,
 )
 
 RED = "#a83226"
@@ -34,7 +34,7 @@ class SidePanel:
         self.limit = max(0, total - area.h)
         self.scroll = min(self.scroll, self.limit)
         old = s.get_clip()
-        s.set_clip(area)
+        s.set_clip(pen.box(s, area))
         y = top - self.scroll
         for height, paint, key in rows:
             box = pg.Rect(area.x, y, area.w, height)
@@ -47,31 +47,31 @@ class SidePanel:
         if self.limit:
             size = max(36, area.h * area.h // total)
             at = area.y + (area.h - size) * self.scroll // self.limit
-            pg.draw.rect(s, LINE, (SIDE.right - 9, at, 5, size), border_radius=3)
+            pen.rect(s, LINE, (SIDE.right - 9, at, 5, size), border_radius=3)
 
     def draw_farm(self, ui):
         s, f, hits = ui.canvas, ui.auto.farm, ui.hits
         events = ui.timeline.update(f)
         card(s, SIDE)
         hits["side"] = SIDE
-        label(s, "Nhật ký", SIDE.x + 14, SIDE.y + 27, 22, GREEN)
-        ui.button("raw", (SIDE.right - 108, SIDE.y + 10, 96, 34), "Log gốc", on=self.raw, size=15)
+        label(s, "Nhật ký", SIDE.x + 14, SIDE.y + 27, 25, GREEN)
+        ui.button("raw", (SIDE.right - 108, SIDE.y + 10, 96, 34), "Log gốc", on=self.raw, size=17)
         wide = (SIDE.w - 24) // 4
         for i, name in enumerate(("Cả đội",) + NAMES_BOT):
             r = pg.Rect(SIDE.x + 12 + i * wide, SIDE.y + 52, wide - 5, 33)
             on = self.who == (i - 1 if i else None)
             fill, edge, fg = ACCENTS[i - 1] if i else (WASH, GREEN, GREEN)
             card(s, r, fill if on else WHITE, edge if on else LINE, 9, False)
-            label(s, name, *r.center, 15, fg if on else MUTED, True)
+            label(s, name, *r.center, 17, fg if on else MUTED, True)
             hits["who-" + str(i)] = r
         waiting = [j for j in f.manager.live.values() if not j.assigned_robot]
         top = SIDE.y + 98
         note = ui.waiting_text(waiting)
-        for line in wrap(note, 14, INNER)[:2]:
-            label(s, line, SIDE.x + 14, top + 6, 14, MUTED)
-            top += 19
+        for line in wrap(note, 16, INNER)[:2]:
+            label(s, line, SIDE.x + 14, top + 6, 16, MUTED)
+            top += 22
         top = self.detail(ui, top + 2)
-        pg.draw.line(s, LINE, (SIDE.x + 14, top), (SIDE.right - 14, top), 2)
+        pen.line(s, LINE, (SIDE.x + 14, top), (SIDE.right - 14, top), 2)
         rows = self.raw_rows(s, f) if self.raw else self.event_rows(s, f, events)
         self.rows(s, top + 4, rows, hits)
 
@@ -81,12 +81,12 @@ class SidePanel:
         if not lines:
             return top + 6
         s = ui.canvas
-        body = [t for line in lines[1:] for t in wrap(line, 15, INNER - 20)]
-        r = pg.Rect(SIDE.x + 12, top + 4, SIDE.w - 24, 40 + 21 * len(body))
+        body = [t for line in lines[1:] for t in wrap(line, 17, INNER - 20)]
+        r = pg.Rect(SIDE.x + 12, top + 4, SIDE.w - 24, 42 + 24 * len(body))
         card(s, r, "#fff7d6", "#d8b04a", 10, False)
-        label(s, lines[0], r.x + 12, r.y + 19, 17, INK)
+        label(s, lines[0], r.x + 12, r.y + 20, 19, INK)
         for i, line in enumerate(body):
-            label(s, line, r.x + 12, r.y + 43 + 21 * i, 15, INK)
+            label(s, line, r.x + 12, r.y + 46 + 24 * i, 17, INK)
         ui.button("close", (r.right - 36, r.y + 5, 30, 27), "×", size=15)
         return r.bottom + 10
 
@@ -103,37 +103,37 @@ class SidePanel:
             now = tick == f.manager.now
 
             def head(box, tick=tick, now=now):
-                r = pg.Rect(box.x + 8, box.y + 7, box.w - 16, 24)
-                pg.draw.rect(s, GREEN if now else WASH, r, border_radius=7)
+                r = pg.Rect(box.x + 8, box.y + 6, box.w - 16, 27)
+                pen.rect(s, GREEN if now else WASH, r, border_radius=7)
                 label(s, f"Tick {tick}" + ("  ·  vừa xảy ra" if now else ""),
-                      r.x + 10, r.centery, 14, WHITE if now else MUTED)
+                      r.x + 10, r.centery, 16, WHITE if now else MUTED)
 
-            rows.append((36, head, None))
+            rows.append((39, head, None))
             rows += [self.event_row(s, i, e) for i, e in shown if e.tick == tick]
         if not rows:
-            rows.append((40, lambda box: label(s, "Chưa có sự kiện nào.", box.x + 12, box.centery, 15, MUTED), None))
+            rows.append((40, lambda box: label(s, "Chưa có sự kiện nào.", box.x + 12, box.centery, 17, MUTED), None))
         return rows
 
     def event_row(self, s, i, e):
         color = ACCENTS[NAMES_BOT.index(e.who)][2] if e.who in NAMES_BOT else MUTED
         fg = DOT.get(e.kind, color)
-        title = wrap(e.title, 16, INNER - 24)
+        title = wrap(e.title, 18, INNER - 24)
         opened = self.opened == i
-        why = [t for w in e.why for t in wrap(w, 14, INNER - 34)] if opened else []
-        height = 8 + 21 * len(title) + (19 * len(why) + 10 if why else 0)
+        why = [t for w in e.why for t in wrap(w, 16, INNER - 34)] if opened else []
+        height = 9 + 24 * len(title) + (22 * len(why) + 12 if why else 0)
 
         def paint(box):
-            pg.draw.circle(s, fg, (box.x + 17, box.y + 15), 6)
+            pen.circle(s, fg, (box.x + 17, box.y + 16), 6)
             if e.who and e.kind in DOT:
-                pg.draw.circle(s, color, (box.x + 17, box.y + 15), 6, 2)
+                pen.circle(s, color, (box.x + 17, box.y + 16), 6, 2)
             for k, line in enumerate(title):
-                label(s, line, box.x + 31, box.y + 15 + 21 * k, 16, fg)
+                label(s, line, box.x + 31, box.y + 16 + 24 * k, 18, fg)
             if why:
-                y = box.y + 8 + 21 * len(title)
-                r = pg.Rect(box.x + 28, y, box.w - 42, 19 * len(why) + 6)
-                pg.draw.rect(s, WASH, r, border_radius=7)
+                y = box.y + 8 + 24 * len(title)
+                r = pg.Rect(box.x + 28, y, box.w - 42, 22 * len(why) + 8)
+                pen.rect(s, WASH, r, border_radius=7)
                 for k, line in enumerate(why):
-                    label(s, line, r.x + 7, r.y + 12 + 19 * k, 14, INK)
+                    label(s, line, r.x + 7, r.y + 15 + 22 * k, 16, INK)
 
         return height, paint, f"event-{i}" if e.why else None
 
@@ -147,17 +147,17 @@ class SidePanel:
         rows = []
         for tick in reversed(groups):
             for entry in groups[tick]:
-                lines = wrap(entry, 13, INNER)
+                lines = wrap(entry, 15, INNER)
                 color = GREEN if "[CSP]" in entry else INK
 
                 def paint(box, lines=lines, color=color):
                     for k, line in enumerate(lines):
-                        label(s, line, box.x + 10, box.y + 10 + 17 * k, 13, color)
+                        label(s, line, box.x + 10, box.y + 11 + 20 * k, 15, color)
 
-                rows.append((17 * len(lines) + 5, paint, None))
+                rows.append((20 * len(lines) + 5, paint, None))
 
             def gap(box):
-                pg.draw.line(s, LINE, (box.x + 10, box.centery), (box.right - 14, box.centery), 2)
+                pen.line(s, LINE, (box.x + 10, box.centery), (box.right - 14, box.centery), 2)
 
             rows.append((12, gap, None))
         return rows
@@ -166,16 +166,16 @@ class SidePanel:
         s = ui.canvas
         card(s, SIDE)
         ui.hits["side"] = SIDE
-        label(s, "Giải thích", SIDE.x + 14, SIDE.y + 27, 22, GREEN)
-        label(s, title, SIDE.x + 14, SIDE.y + 54, 16, MUTED, limit=INNER)
-        pg.draw.line(s, LINE, (SIDE.x + 14, SIDE.y + 72), (SIDE.right - 14, SIDE.y + 72), 2)
+        label(s, "Giải thích", SIDE.x + 14, SIDE.y + 27, 25, GREEN)
+        label(s, title, SIDE.x + 14, SIDE.y + 54, 17, MUTED, limit=INNER)
+        pen.line(s, LINE, (SIDE.x + 14, SIDE.y + 72), (SIDE.right - 14, SIDE.y + 72), 2)
         rows = []
         for i, line in enumerate(lines):
-            parts = wrap(line, 16, INNER)
+            parts = wrap(line, 18, INNER)
 
             def paint(box, parts=parts, color=GREEN if not i else INK):
                 for k, part in enumerate(parts):
-                    label(s, part, box.x + 10, box.y + 14 + 22 * k, 16, color)
+                    label(s, part, box.x + 10, box.y + 15 + 25 * k, 18, color)
 
-            rows.append((22 * len(parts) + 10, paint, None))
+            rows.append((25 * len(parts) + 10, paint, None))
         self.rows(s, SIDE.y + 78, rows, ui.hits)

@@ -1,5 +1,7 @@
 """Hai phiên độc lập. Chỉ phiên hiện trên màn hình được nhận thời gian và lệnh."""
 
+import os
+
 import pygame as pg
 from fusion import FARMS
 from inspector import compact
@@ -22,12 +24,15 @@ from ui.farm_style import (
     SIZE,
     WASH,
     WHITE,
+    Canvas,
     badge,
     card,
     dotted,
     flag,
     label,
     logo,
+    pen,
+    picture,
 )
 
 EVENTS = (
@@ -45,16 +50,20 @@ class CompactUI:
 
     def __init__(self, size=None):
         if size is None:
-            # Khung 16:9 để cột nhật ký dùng phần trống, bản đồ không bị thu nhỏ.
+            # Báo Windows không tự phóng cửa sổ (125%, 150%), vì như vậy làm nhòe chữ.
+            os.environ.setdefault("SDL_WINDOWS_DPI_AWARENESS", "permonitorv2")
             pg.display.init()
             w, h = pg.display.get_desktop_sizes()[0]
-            size = min(1680, w - 50), min(944, h - 90)
+            # Màn hình đủ lớn thì dùng tỉ lệ 1, 1.25, 1.5... Nhỏ hơn thì thu vừa màn hình.
+            k = min((w - 50) / SIZE[0], (h - 100) / SIZE[1])
+            k = int(k * 4) / 4 if k >= 1 else k
+            size = round(SIZE[0] * k), round(SIZE[1] * k)
         super().__init__(size, collection=True)
         self.auto = SimulationPanel(1)
         self.in_auto = True
         self.player.name = "astar"
         self.lab_speed = 1
-        self.canvas = pg.Surface(SIZE)
+        self.canvas = None
         self.hits = {}
         self.menu = ""
         self.side = SidePanel()
@@ -65,8 +74,11 @@ class CompactUI:
         self.fit()
 
     def fit(self):
-        self.box = self.canvas.get_rect().fit(self.screen.get_rect())
+        self.box = pg.Rect((0, 0), SIZE).fit(self.screen.get_rect())
         self.box.size = max(1, self.box.w), max(1, self.box.h)
+        if self.canvas is None or self.canvas.get_size() != self.box.size:
+            self.canvas = Canvas(self.box.size)
+        pen.scale = self.canvas.k
 
     def logical(self, pos):
         return tuple(
@@ -282,6 +294,10 @@ class CompactUI:
         if dropdown:
             badge(s, (r.right - 20, y), "down", fg)
 
+    def portrait(self, scene, name, x, y, size):
+        n = self.canvas.k
+        scene.put(self.canvas, name, *(round(v * n) for v in (x, y, size, size)))
+
     def draw_farm(self):
         a = self.auto
         f = a.farm
@@ -297,23 +313,23 @@ class CompactUI:
         for c in f.crops.values():
             if c.pest_status:
                 x, y = min(c.cells)
-                pg.draw.circle(frame, "#962d22", (x * 64 + 17, y * 64 + 17), 15)
+                pen.circle(frame, "#962d22", (x * 64 + 17, y * 64 + 17), 15)
                 label(frame, "!", x * 64 + 17, y * 64 + 17, 20, WHITE, True)
             if self.menu == "detail" and c is a.selected:
                 for x, y in c.cells:
-                    pg.draw.rect(frame, "#ffed86", (64 * x, 64 * y, 64, 64), 3)
+                    pen.rect(frame, "#ffed86", (64 * x, 64 * y, 64, 64), 3)
         for x, y in list(f.routes.closed) + ([f.rival] if f.rival else []):
             r = pg.Rect(64 * x + 5, 64 * y + 5, 54, 54)
             card(frame, r, "#802f2a", "#ffcd75", 8, False)
             label(
                 frame, "MIN" if (x, y) == f.rival else "×", *r.center, 20, WHITE, True
             )
-        self.canvas.blit(frame, BOARD)
+        picture(self.canvas, frame, BOARD)
         for i, (name, unit) in enumerate(f.units.items()):
             r = self.hits[str(i + 1)] = pg.Rect(20 + 288 * i, 865, 280, 65)
             fill, border, fg = ACCENTS[i]
             card(self.canvas, r, fill if self.side.who == i else WHITE, border)
-            a.scene.put(self.canvas, name, r.x + 34, 920, 47, 47)
+            self.portrait(a.scene, name, r.x + 34, 920, 47)
             stock = "".join(f"  ·  {k[0].upper() + k[1:]} {v}" for k, v in unit.inventory.items())
             label(self.canvas, name, r.x + 66, 885, 18, fg)
             label(
@@ -321,17 +337,17 @@ class CompactUI:
                 f"Pin {unit.battery}{stock}",
                 r.x + 126,
                 886,
-                14,
+                15,
                 MUTED,
                 limit=148,
             )
-            label(self.canvas, doing(unit), r.x + 66, 909, 15, INK, limit=206)
+            label(self.canvas, doing(unit), r.x + 66, 909, 16, INK, limit=206)
         label(self.canvas, f"Tick {f.manager.now}", 894, 888, 19)
         label(self.canvas, f.events.weather, 894, 911, 15, MUTED)
         self.button("events", (976, 874, 126, 49), "Sự kiện", "more")
         self.button(
             "segment",
-            (1318, 874, 176, 49),
+            (1318, 874, 224, 49),
             "Theo đoạn: Bật" if self.segment else "Dừng theo đoạn",
             on=self.segment,
             size=17,
@@ -353,11 +369,9 @@ class CompactUI:
             self.coords,
             self.cell_at(self.logical(self.mouse)),
         )
-        self.canvas.blit(
-            pg.transform.scale(frame.subsurface(self.viewport()), BOARD.size), BOARD
-        )
+        picture(self.canvas, frame.subsurface(self.viewport()), BOARD)
         name = self.w.bots[self.active].name
-        self.scene.put(self.canvas, name, 54, 922, 52, 52)
+        self.portrait(self.scene, name, 54, 922, 52)
         label(self.canvas, name, 90, 886, 20)
         label(self.canvas, str(self.w.bots[self.active].pos), 90, 910, 15, MUTED)
         self.button("methods", (188, 874, 192, 49), ENTRIES[p.name], dropdown=True)
@@ -418,23 +432,23 @@ class CompactUI:
         if pg.display.get_caption()[0] != caption:
             pg.display.set_caption(caption)
         self.button(
-            "maps", (1414, 19, 138, 43), FARMS[idx][1], "map", dropdown=True, size=16
+            "maps", (1534, 19, 138, 43), FARMS[idx][1], "map", dropdown=True, size=16
         )
         self.button(
             "g",
-            (1562, 19, 43, 43),
+            (1682, 19, 43, 43),
             icon="grid",
             on=self.auto.grid if self.in_auto else self.grid,
         )
-        self.button("help", (1615, 19, 44, 43), icon="help")
+        self.button("help", (1735, 19, 44, 43), icon="help")
         paused, speed, started = self.draw_farm() if self.in_auto else self.draw_lab()
-        pg.draw.rect(s, "#365228", BOARD.inflate(6, 6), 4, 8)
+        pen.rect(s, "#365228", BOARD.inflate(6, 6), 4, 8)
         self.button("r", (1120, 874, 50, 49), icon="reset")
         self.button("x", (1180, 874, 57, 49), str(speed) + "×")
         self.button("n", (1247, 874, 50, 49), icon="step")
         self.button(
             "space",
-            (1508, 874, 152, 49),
+            (1556, 874, 224, 49),
             (
                 ("Đoạn tiếp" if self.in_auto and self.segment else "Tiếp tục")
                 if started
@@ -449,7 +463,7 @@ class CompactUI:
         if self.menu and self.menu != "detail":
             self.popup()
         self.screen.fill("#dde5cf")
-        self.screen.blit(pg.transform.smoothscale(s, self.box.size), self.box)
+        self.screen.blit(s, self.box)
 
     def popup(self):
         s = self.canvas
@@ -461,7 +475,7 @@ class CompactUI:
             for i, (_, title) in enumerate(FARMS):
                 self.button(
                     "f" + str(i + 1),
-                    (1441, 78 + 54 * i, 218, 48),
+                    (1561, 78 + 54 * i, 218, 48),
                     f"F{i + 1}    {title}",
                     on=i == (a.index if self.in_auto else self.farm),
                 )
@@ -523,7 +537,7 @@ class CompactUI:
         card(s, r)
         self.button("close", (r.right - 64, r.y + 16, 42, 36), "×")
         label(s, title, r.x + 25, r.y + 37, 24, GREEN)
-        pg.draw.line(s, LINE, (r.x + 25, r.y + 64), (r.right - 25, r.y + 64), 2)
+        pen.line(s, LINE, (r.x + 25, r.y + 64), (r.right - 25, r.y + 64), 2)
         for i, line in enumerate(rows):
             label(s, line, r.x + 25, r.y + 89 + i * 31, 18, INK, limit=772)
 

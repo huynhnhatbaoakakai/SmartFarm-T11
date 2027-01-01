@@ -6,7 +6,7 @@ import unittest
 os.environ["SDL_VIDEODRIVER"] = "dummy"
 os.environ["SDL_AUDIODRIVER"] = "dummy"
 from main import SmartFarm, pg
-from ui.farm_style import BOARD, SIZE
+from ui.farm_style import BOARD, SIZE, label, pen, render, width
 
 
 class CompactTests(unittest.TestCase):
@@ -175,3 +175,23 @@ class CompactTests(unittest.TestCase):
         self.click("r")
         a.draw()
         self.assertIsNone(a.side.opened)
+
+    def test_window_is_drawn_at_native_resolution(self):
+        """Khung vẽ trùng cỡ vùng hiện nên không còn bước co giãn cả ảnh."""
+        for size in ((1800, 944), (1366, 768), (1920, 1080), (700, 500)):
+            a = SmartFarm(size)
+            a.draw()
+            self.assertEqual(a.canvas.get_size(), a.box.size)
+            shown = a.screen.subsurface(a.box)
+            self.assertEqual(pg.image.tobytes(shown, "RGB"), pg.image.tobytes(a.canvas, "RGB"))
+
+    def test_text_is_rendered_at_window_scale(self):
+        a = SmartFarm((1274, 668))
+        a.draw()
+        a.canvas.fill("white")
+        label(a.canvas, "Nhật ký", 100, 100, 24, "black")
+        drawn = pg.mask.from_threshold(a.canvas, "white", (1, 1, 1))
+        drawn.invert()
+        glyph = render("Nhật ký", round(24 * a.canvas.k), "black")
+        self.assertLessEqual(drawn.get_bounding_rects()[0].h, glyph.get_height())
+        self.assertAlmostEqual(width("Nhật ký", 24) * pen.scale, glyph.get_width(), delta=1)

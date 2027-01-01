@@ -1,5 +1,12 @@
 # Thay đổi Phase 2
 
+## Chữ nét trên mọi cỡ cửa sổ
+
+- Khung 1800 × 944. Cột nhật ký rộng thêm 120 px và chữ to hơn 2 cỡ. Bản đồ vẫn 1280 × 768.
+- Vẽ thẳng ở độ phân giải cửa sổ, không còn vẽ cỡ cố định rồi co giãn cả ảnh. Mọi lệnh vẽ đi qua `pen` trong `ui/farm_style.py`.
+- Khai báo nhận biết DPI để Windows không tự phóng cửa sổ khi tỉ lệ hiển thị là 125% hoặc 150%.
+- Không đổi `algorithms/`, `simulation/`, `maps/` và `main.py`. Thêm 2 bài kiểm thử.
+
 ## Nhật ký cạnh bản đồ
 
 - Khung vẽ đổi từ 1320 × 944 sang 1680 × 944. Bản đồ giữ 1280 × 768, nhật ký dùng phần trống bên phải.

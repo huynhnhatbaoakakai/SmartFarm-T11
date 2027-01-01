@@ -1,13 +1,14 @@
-"""Kích thước tính theo khung 1680 × 944 (16:9). Chỉ vẽ, không ghi dữ liệu mô phỏng."""
+"""Tọa độ tính theo khung 1800 × 944, vẽ thẳng ở độ phân giải cửa sổ. Không ghi dữ liệu mô phỏng."""
 
 from functools import lru_cache
+from math import ceil
 import pygame as pg
 from world import ROOT
 
-SIZE = 1680, 944
+SIZE = 1800, 944
 BOARD = pg.Rect(20, 83, 1280, 768)
 # Nhật ký nằm cạnh bản đồ nên không che robot hay luống.
-SIDE = pg.Rect(1318, 83, 342, 768)
+SIDE = pg.Rect(1318, 83, 462, 768)
 PAPER, INK, GREEN, MUTED = "#fffbed", "#203e33", "#266344", "#516959"
 WHITE, LINE, WASH = "#fffdf3", "#dad9bf", "#eef0dd"
 ACCENTS = [
@@ -19,29 +20,101 @@ NAMES_BOT = ("Aqua", "Terra", "Scout")
 ROLES = ("Tưới nước", "Bón phân", "Giám sát")
 
 
-@lru_cache(maxsize=32)
+class Canvas(pg.Surface):
+    """Khung vẽ đúng bằng vùng hiện trên cửa sổ. k là tỉ lệ so với SIZE.
+
+    Trước đây game vẽ ở cỡ cố định rồi co giãn cả ảnh nên chữ bị nhòe.
+    Giờ mọi tọa độ nhân k trước khi vẽ, chữ luôn được dựng ở cỡ thật.
+    """
+
+    def __init__(self, size):
+        super().__init__(size)
+        self.k = size[0] / SIZE[0]
+
+
+class Pen:
+    """Cùng tên hàm với pg.draw. Mặt vẽ không phải Canvas thì giữ nguyên tọa độ."""
+
+    scale = 1.0  # Tỉ lệ của khung đang vẽ, dùng khi đo chữ để ngắt dòng.
+
+    @staticmethod
+    def box(s, r):
+        """Làm tròn hai mép thay vì bề rộng để các ô cạnh nhau không hở."""
+        k, r = getattr(s, "k", 1), pg.Rect(r)
+        x, y = round(r.x * k), round(r.y * k)
+        return pg.Rect(x, y, round(r.right * k) - x, round(r.bottom * k) - y)
+
+    @staticmethod
+    def size(s, n):
+        return n and max(1, round(n * getattr(s, "k", 1)))
+
+    @staticmethod
+    def points(s, pts):
+        k = getattr(s, "k", 1)
+        return [(x * k, y * k) for x, y in pts]
+
+    def rect(self, s, color, r, width=0, border_radius=0):
+        pg.draw.rect(s, color, self.box(s, r), self.size(s, width), self.size(s, border_radius))
+
+    def line(self, s, color, a, b, width=1):
+        pg.draw.line(s, color, *self.points(s, (a, b)), self.size(s, width))
+
+    def lines(self, s, color, closed, pts, width=1):
+        pg.draw.lines(s, color, closed, self.points(s, pts), self.size(s, width))
+
+    def polygon(self, s, color, pts, width=0):
+        pg.draw.polygon(s, color, self.points(s, pts), self.size(s, width))
+
+    def circle(self, s, color, center, radius, width=0):
+        k = getattr(s, "k", 1)
+        pg.draw.circle(s, color, self.points(s, (center,))[0], radius * k, self.size(s, width))
+
+    def arc(self, s, color, r, start, stop, width=1):
+        pg.draw.arc(s, color, self.box(s, r), start, stop, self.size(s, width))
+
+
+pen = Pen()
+
+
+def picture(s, image, area):
+    """Đặt ảnh vào area. Phóng to thì nhân nguyên lần trước để điểm ảnh không méo."""
+    area = pen.box(s, area)
+    if image.get_size() != area.size:
+        n = ceil(max(area.w / image.get_width(), area.h / image.get_height()))
+        if n > 1:
+            image = pg.transform.scale_by(image, n)
+        image = pg.transform.smoothscale(image, area.size)
+    s.blit(image, area)
+
+
+@lru_cache(maxsize=128)
 def face(size):
     return pg.font.Font(str(ROOT / "assets/nunito/Nunito_700Bold.ttf"), size)
 
 
-@lru_cache(maxsize=32)
+@lru_cache(maxsize=128)
 def arrow_face(size):
-    return pg.font.Font(str(ROOT / "assets/DejaVuSans-Bold.ttf"), round(size * 0.86))
+    return pg.font.Font(str(ROOT / "assets/DejaVuSans-Bold.ttf"), max(1, round(size * 0.86)))
 
 
-def width(msg, size):
+def pixels(msg, size):
     """Độ rộng thật khi vẽ, tính cả mũi tên lấy từ phông dự phòng."""
     parts = msg.split("→")
     return sum(face(size).size(p)[0] for p in parts) + (len(parts) - 1) * arrow_face(size).size("→")[0]
 
 
-@lru_cache(maxsize=1024)
+def width(msg, size):
+    """Độ rộng theo tọa độ của SIZE. Đo ở cỡ chữ thật nên ngắt dòng không lệch."""
+    return pixels(msg, max(1, round(size * pen.scale))) / pen.scale
+
+
+@lru_cache(maxsize=2048)
 def render(msg, size, color):
     """Nunito không có ký tự →, nếu vẽ thẳng sẽ hiện ô vuông."""
     font = face(size)
     if "→" not in msg:
         return font.render(msg, True, color)
-    out = pg.Surface((max(1, width(msg, size)), font.get_height()), pg.SRCALPHA)
+    out = pg.Surface((max(1, pixels(msg, size)), font.get_height()), pg.SRCALPHA)
     x = 0
     for i, part in enumerate(msg.split("→")):
         if i:
@@ -78,16 +151,18 @@ def label(s, msg, x, y, size=17, color=INK, center=False, limit=0):
         while msg and width(msg + "…", size) > limit:
             msg = msg[:-1]
         msg += "…"
-    glyph = render(msg, size, color)
-    box = glyph.get_rect(center=(x, y)) if center else glyph.get_rect(midleft=(x, y))
+    k = getattr(s, "k", 1)
+    glyph = render(msg, max(1, round(size * k)), color)
+    at = round(x * k), round(y * k)
+    box = glyph.get_rect(center=at) if center else glyph.get_rect(midleft=at)
     s.blit(glyph, box)
 
 
 def card(s, rect, fill=WHITE, border=LINE, radius=12, shade=True):
     if shade:
-        pg.draw.rect(s, border, rect.move(0, 3), border_radius=radius)
-    pg.draw.rect(s, fill, rect, border_radius=radius)
-    pg.draw.rect(s, border, rect, 2, radius)
+        pen.rect(s, border, rect.move(0, 3), border_radius=radius)
+    pen.rect(s, fill, rect, border_radius=radius)
+    pen.rect(s, border, rect, 2, radius)
 
 
 def badge(s, center, key, color):
@@ -95,18 +170,18 @@ def badge(s, center, key, color):
     x, y = center
 
     def line(*pts):
-        pg.draw.lines(s, color, False, [(x + i, y + j) for i, j in pts], 3)
+        pen.lines(s, color, False, [(x + i, y + j) for i, j in pts], 3)
 
     if key == "grid":
-        pg.draw.rect(s, color, (x - 10, y - 10, 21, 21), 2, 3)
+        pen.rect(s, color, (x - 10, y - 10, 21, 21), 2, 3)
         for n in (-3, 3):
-            pg.draw.line(s, color, (x + n, y - 9), (x + n, y + 9), 2)
-            pg.draw.line(s, color, (x - 9, y + n), (x + 9, y + n), 2)
+            pen.line(s, color, (x + n, y - 9), (x + n, y + 9), 2)
+            pen.line(s, color, (x - 9, y + n), (x + 9, y + n), 2)
     elif key == "more":
         for i in (-7, 0, 7):
-            pg.draw.circle(s, color, (x + i, y), 2.5)
+            pen.circle(s, color, (x + i, y), 2.5)
     elif key == "help":
-        pg.draw.circle(s, color, center, 11, 2)
+        pen.circle(s, color, center, 11, 2)
         label(s, "?", x, y, 17, color, True)
     elif key == "map":
         line(
@@ -133,14 +208,14 @@ def badge(s, center, key, color):
     elif key == "down":
         line((-5, -2), (0, 3), (5, -2))
     elif key in ("run", "step"):
-        pg.draw.polygon(s, color, [(x - 6, y - 8), (x + 6, y), (x - 6, y + 8)])
+        pen.polygon(s, color, [(x - 6, y - 8), (x + 6, y), (x - 6, y + 8)])
         if key == "step":
             line((8, -8), (8, 8))
     elif key == "pause":
         for n in (-4, 4):
-            pg.draw.rect(s, color, (x + n - 2, y - 8, 5, 17), border_radius=1)
+            pen.rect(s, color, (x + n - 2, y - 8, 5, 17), border_radius=1)
     elif key == "reset":
-        pg.draw.arc(s, color, (x - 9, y - 9, 19, 19), -2.46, 3.12, 3)
+        pen.arc(s, color, (x - 9, y - 9, 19, 19), -2.46, 3.12, 3)
         line((-9, -8), (-9, 0), (-1, 0))
 
 
@@ -161,7 +236,7 @@ def logo(s):
     for j, row in enumerate(pixels):
         for i, k in enumerate(row):
             if k != " ":
-                pg.draw.rect(
+                pen.rect(
                     s,
                     {"#": INK, "o": "#bfde5a", "+": "#65b348", "g": "#f5ae51"}[k],
                     (22 + i * 3, 24 + j * 3, 3, 3),
@@ -180,7 +255,7 @@ def dotted(frame, route, edge="#725323", fill="#fff6ca"):
             for w, h, shade in [(15, 9, edge), (11, 5, fill)]:
                 if a == c:
                     w, h = h, w
-                pg.draw.rect(
+                pen.rect(
                     frame, shade, (x - w // 2, y - h // 2, w, h), border_radius=5
                 )
 
@@ -190,7 +265,7 @@ def flag(s, pos, color="#ff703a"):
     if y < 48:
         y = 47
     for w, col in [(7, "#563b24"), (3, "#ffdf97")]:
-        pg.draw.line(s, col, (x, y), (x, y - 40), w)
+        pen.line(s, col, (x, y), (x, y - 40), w)
     points = [
         (x + 2, y - 37),
         (x + 32, y - 37),
@@ -198,7 +273,7 @@ def flag(s, pos, color="#ff703a"):
         (x + 32, y - 18),
         (x + 2, y - 18),
     ]
-    pg.draw.polygon(s, color, points)
-    pg.draw.polygon(s, "#633c22", points, 3)
-    pg.draw.circle(s, "#61391c", (x, y - 40), 6)
-    pg.draw.circle(s, "#ffd551", (x, y - 40), 3)
+    pen.polygon(s, color, points)
+    pen.polygon(s, "#633c22", points, 3)
+    pen.circle(s, "#61391c", (x, y - 40), 6)
+    pen.circle(s, "#ffd551", (x, y - 40), 3)
