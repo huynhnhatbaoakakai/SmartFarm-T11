@@ -16,6 +16,7 @@ from fusion import Fusion, FARMS
 from playback import Player
 from lab import ENTRIES, PRESETS
 from inspector import Inspector
+from ui.simulation_panel import AUTO, SimulationPanel, tabs
 
 NAVY = "#142f30"
 PALE = "#b8cfbe"
@@ -56,6 +57,8 @@ class App:
         self.index = 0
         # Player điều khiển việc đang chạy. Inspector chỉ trình bày dữ liệu.
         self.player = Player()
+        self.auto = None
+        self.in_auto = False
         self.inspector = Inspector()
         self.inspect_ai = False
         self.farm = None
@@ -221,6 +224,22 @@ class App:
             self.drag = False
         if e.type == pg.KEYUP and e.key in self.held:
             self.held.remove(e.key)
+        # Giữ nguyên cả hai phiên khi chuyển tab. F11 vẫn dùng chung cửa sổ.
+        if not self.help and (
+            (e.type == pg.KEYDOWN and e.key == pg.K_F6)
+            or (not self.in_auto and self.screen.get_width() >= 1120
+                and e.type == pg.MOUSEBUTTONDOWN and e.button == 1 and AUTO.collidepoint(e.pos))
+        ):
+            self.held.clear()
+            self.drag = False
+            if self.auto is None:
+                self.auto = SimulationPanel(self.farm or 0)
+            self.in_auto = not self.in_auto
+            return
+        if self.in_auto and not (e.type == pg.KEYDOWN and e.key == pg.K_F11):
+            if self.auto.handle(e):
+                self.in_auto = False
+            return
         if self.help:
             if (
                 e.type == pg.KEYDOWN and e.key in (pg.K_ESCAPE, pg.K_h)
@@ -359,6 +378,9 @@ class App:
 
     # Cập nhật thời gian, chuyển động, bộ phát rồi camera. dt có đơn vị giây.
     def tick(self, dt):
+        if self.in_auto:
+            self.auto.farm.update(dt)
+            return
         if not self.help:
             self.w.tick(dt)
             self.t += dt
@@ -371,6 +393,9 @@ class App:
     # Vẽ một khung hình từ trạng thái đã có. Không gọi solve ở đây.
     def draw(self):
         s = self.screen
+        if self.in_auto:
+            self.auto.draw(s)
+            return
         a, b = s.get_size()
         s.fill("#0b2122")
         cell = self.pick()
@@ -391,7 +416,12 @@ class App:
         rect(s, "#dda459", (0, 60, a, 2))
         rect(s, "#dda459", (0, b - 40, a, 2))
         wide = a >= 1000
-        if a >= 720:
+        if a >= 1120:
+            tabs(s, False)
+            title = FARMS[self.farm][1] if self.farm is not None else TITLES[self.index]
+            text(s, "SMARTFARM    /    " + ("Sân trống" if self.w.empty else title),
+                 14, 43, 11, GOLD, True)
+        elif a >= 720:
             self.scene.art.put(s, "cabbage", 32, 51, 40, 40)
             text(s, "SmartFarm", 60, 9, 20, "#f4f1d2", True)
             text(
@@ -539,10 +569,10 @@ class App:
     def run(self):
         clock = pg.time.Clock()
         while self.running:
-            dt = min(clock.tick(60) / 1000, 0.08)
+            dt = clock.tick(60) / 1000
             for event in pg.event.get():
                 self.handle(event)
-            self.tick(dt)
+            self.tick(dt if self.in_auto else min(dt, 0.08))
             self.draw()
             pg.display.flip()
         pg.quit()

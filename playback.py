@@ -8,6 +8,15 @@ from algorithms.irrigation import Irrigation, DRY, simulate
 from collections import deque
 from role_state import RoleState
 import traceback
+import sys
+
+
+def report(message):
+    """Giữ bản Unicode cho giao diện khi terminal Windows chỉ nhận CP1252."""
+    try:
+        print(message)
+    except UnicodeEncodeError:
+        print(message.encode(sys.stdout.encoding, errors="replace").decode(sys.stdout.encoding))
 
 
 class Player:
@@ -85,7 +94,7 @@ class Player:
             if not isinstance(exc, ValueError):
                 traceback.print_exc()
             self.outcome = str(exc) or type(exc).__name__
-            print(self.outcome)
+            report(self.outcome)
             return
         scene.checkpoints = tuple(result.path[stop.index] for stop in result.stops)
         self.result = result
@@ -99,7 +108,7 @@ class Player:
         if result.path:
             self.outcome = f"{ENTRIES[self.name]} · {len(result.path) - 1} bước · phí {cost(p, result.path)} · {len(result.visited)} lượt duyệt"
         if result.note:
-            print(result.note)
+            report(result.note)
 
     def irrigate(self, app, map_id, method):
         # Mỗi lần J/K mở một ca mới để hai thuật toán có cùng điều kiện đầu.
