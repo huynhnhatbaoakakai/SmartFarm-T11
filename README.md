@@ -8,7 +8,7 @@ Nông trại có bốn giống cây và ba robot. Mục tiêu T11 là phát hi�
 
 ![Nông trại trên Hồ Sen sau một lần bấm N](review/simple_farm.png)
 
-Cờ trong Nông trại là đích của chặng đang chạy. Chọn thẻ robot hoặc bấm vào robot để xem việc, pin và kho. Nhấp vào luống để xem số đo. Dùng **I** mở Nhật ký. **Esc** đóng bảng đang mở. Khi chuyển tab, chỉ phiên đang hiển thị tiếp tục chạy. Đổi bản đồ hoặc đặt lại sẽ làm mới riêng phiên đó.
+Cờ trong Nông trại là đích của chặng đang chạy. Chọn thẻ robot hoặc bấm vào robot để xem việc, pin và kho. Nhấp vào luống để xem số đo. Nhật ký nằm cạnh bản đồ, lọc theo robot, bấm một dòng để xem lý do. Bật **Dừng theo đoạn** (phím **D**) để game tự dừng mỗi khi có việc mới. Dùng **I** xem log gốc. **Esc** đóng bảng đang mở. Khi chuyển tab, chỉ phiên đang hiển thị tiếp tục chạy. Đổi bản đồ hoặc đặt lại sẽ làm mới riêng phiên đó.
 
 [Phòng AI và hàng đợi A*](review/simple_lab.png) · [Demo và số liệu](docs/DEMO_GUIDE.md) · [Vấn đáp toàn nhóm](docs/ORAL_EXAM.md) · [Thay đổi Phase 2](docs/CHANGELOG.md)
 
@@ -106,7 +106,7 @@ Các ví dụ dùng `python` bên dưới giả sử đã chọn đúng môi tr�
 
 ## 3. Demo nhanh trên lớp
 
-Trong Nông trại bấm **F1** để về Sprout. Nhấn **N** 13 lần rồi chọn **Sự kiện → Mưa** ở cột trái. Nhật ký tự mở, cuộn lên xem WATER_A bị hủy. Bấm **R** rồi chọn **Sự kiện → Đối thủ** ở cột trái trước khi nhấn Space để xem MAX/MIN. Cột phải chỉ bật/tắt sự kiện định kỳ. Thử nghiệm từ cùng seed bằng PowerShell sau khi cài bản Source.
+Trong Nông trại bấm **F1** để về Sprout. Nhấn **N** 13 lần rồi chọn **Sự kiện → Mưa** ở cột trái. Cột Nhật ký hiện ngay dòng Hủy việc tưới A. Bấm I để xem log gốc có WATER_A CANCELLED. Bấm **R** rồi chọn **Sự kiện → Đối thủ** ở cột trái trước khi nhấn Space để xem MAX/MIN. Cột phải chỉ bật/tắt sự kiện định kỳ. Thử nghiệm từ cùng seed bằng PowerShell sau khi cài bản Source.
 
 ```powershell
 $py = ".\.venv\Scripts\python.exe"
@@ -143,7 +143,8 @@ Chọn **Phòng AI**. Để tự đặt đích, chọn BFS, A* hoặc UCS ở da
 |---|---|
 | Space, N, R, X | Bắt đầu hoặc dừng/tiếp tục, một tick, đặt lại, tốc độ ×1/×2/×4 |
 | 1–3, Tab, nhấp thẻ hoặc robot | Chọn robot và xem tuyến |
-| Nhấp luống, I, cuộn | Chi tiết cây, mở rộng log, xem lịch sử |
+| Nhấp luống, I, cuộn | Chi tiết cây, log gốc, xem lịch sử |
+| D | Bật/tắt Dừng theo đoạn |
 | F1–F3, M, G, C, Esc | Chọn hoặc đổi map, lưới, tọa độ, về Lab |
 | Sự kiện → Mưa, Hạn, Vật cản, Đối thủ, Sâu bệnh, Thiếu phân | Kích hoạt ngay cả khi dừng |
 | Cột Tự động | Bật/tắt riêng từng sự kiện lặp |
@@ -156,7 +157,7 @@ Chọn **Phòng AI**. Để tự đặt đích, chọn BFS, A* hoặc UCS ở da
 | M hoặc [ và ], F4, F5 | Đổi nông trại, kho bản đồ cũ, phát lại tuyến mẫu cố định |
 | 1, 2, 3 hoặc Tab | Chọn Aqua, Terra, Scout hoặc đổi tuần tự |
 | WASD hoặc mũi tên | Đi tay và hủy phiên đang phát |
-| G, C, I, H | Bật/tắt lưới, tọa độ, Giải thích, trợ giúp |
+| G, C, H | Bật/tắt lưới, tọa độ, trợ giúp. Giải thích luôn hiện ở cột phải |
 | Cuộn chuột hoặc +/−, kéo chuột phải, F, 0 | Thu phóng, di chuyển camera, theo robot, về toàn cảnh |
 | Nhấp đất, P, Enter | Đặt/bỏ cờ, chọn mô-đun, chạy từ vị trí hiện tại. Với nhiệm vụ, cờ là điểm ghé cuối |
 | 4, 5, 6, V | BFS, A*, UCS, đổi BFS giữa Lab và Sổ Aqua |

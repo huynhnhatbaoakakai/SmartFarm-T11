@@ -61,8 +61,11 @@ class CompactTests(unittest.TestCase):
         self.click("rain")
         self.assertNotIn(("WATER", "A"), a.farm.manager.live)
         self.assertEqual(a.farm.events.weather, "Mưa")
-        self.assertEqual(self.app.menu, "log")
+        # Kết quả hiện ở cột nhật ký, không mở hộp nổi che bản đồ.
+        self.assertEqual(self.app.menu, "")
         self.app.draw()
+        titles = [e.title for e in self.app.timeline.events if e.tick == 13]
+        self.assertIn("Hủy việc tưới A", titles)
 
     def test_flag_real_bfs(self):
         self.click("lab")
@@ -73,10 +76,9 @@ class CompactTests(unittest.TestCase):
         self.assertEqual(a.scene.goal, (4, 5))
         self.click("n")
         self.assertEqual(a.player.shown, [(2, 5)])
-        self.click("log")
         self.click("n")
         self.assertEqual(len(a.player.shown), 2)
-        self.assertEqual(a.menu, "log")
+        self.assertTrue(any("POP 2" in row for row in a.lab_lines()[1]))
         self.click("space")
         for _ in range(60):
             a.tick(0.08)
@@ -107,11 +109,69 @@ class CompactTests(unittest.TestCase):
         for k, fee in [(pg.K_4, 10), (pg.K_5, 6), (pg.K_6, 6)]:
             self.key(k)
             self.assertEqual(a.player.fee, fee)
-            self.click("log")
             self.click("n")
             a.draw()
         for k in ("7", "8", "9", "u", "j", "k"):
             self.key(ord(k))
             self.assertTrue(a.player.active)
-            self.click("log")
             a.draw()
+
+    def test_segment_stops_at_new_work(self):
+        """Bật Dừng theo đoạn. Tick dừng và trạng thái phải trùng lần chạy từng nhịp."""
+        from simulation.engine import Simulation
+
+        a = self.app
+        self.key(pg.K_F1)
+        self.click("segment")
+        ticks = []
+        for speed in (1, 1, 2, 4, 4):
+            a.auto.farm.speed = speed
+            self.click("space")
+            for _ in range(900):
+                if a.auto.farm.paused:
+                    break
+                a.tick(1 / 60)
+            self.assertTrue(a.auto.farm.paused)
+            self.assertTrue(all(b.progress == 1 for b in a.auto.farm.world.bots))
+            ticks.append(a.auto.farm.manager.now)
+        self.assertEqual(ticks, [1, 8, 9, 12, 13])
+        plain = Simulation("sprout")
+        for _ in range(13):
+            plain.step()
+        self.assertEqual(plain.logs, a.auto.farm.logs)
+        self.assertEqual(
+            [u.battery for u in plain.units.values()],
+            [u.battery for u in a.auto.farm.units.values()],
+        )
+
+    def test_segment_survives_slow_frame(self):
+        a = self.app
+        self.key(pg.K_F1)
+        self.key(pg.K_d)
+        self.click("space")
+        a.tick(5)
+        self.assertEqual((a.auto.farm.manager.now, a.auto.farm.paused), (1, True))
+
+    def test_filter_and_reason(self):
+        a = self.app
+        self.key(pg.K_F1)
+        for _ in range(13):
+            self.click("n")
+        self.click("1")
+        self.assertEqual(a.side.who, 0)
+        a.draw()
+        names = [a.timeline.events[int(k[6:])].who for k in a.hits if k.startswith("event-")]
+        self.assertEqual(set(names), {"Aqua"})
+        key = next(k for k in a.hits if k.startswith("event-"))
+        self.click(key)
+        self.assertEqual(a.side.opened, int(key[6:]))
+        self.assertTrue(a.timeline.events[a.side.opened].why)
+        self.click("who-0")
+        self.assertIsNone(a.side.who)
+        self.click("raw")
+        a.draw()
+        self.click("lab")
+        self.click("home")
+        self.click("r")
+        a.draw()
+        self.assertIsNone(a.side.opened)

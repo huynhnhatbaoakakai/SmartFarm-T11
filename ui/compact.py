@@ -6,6 +6,8 @@ from inspector import compact
 from lab import ENTRIES, PRESETS
 from world import NAMES
 from ui.simulation_panel import SimulationPanel
+from ui.side_panel import SidePanel
+from ui.timeline import Timeline, doing, job
 from ui.farm_style import (
     ACCENTS,
     BOARD,
@@ -16,6 +18,7 @@ from ui.farm_style import (
     NAMES_BOT,
     PAPER,
     ROLES,
+    SIDE,
     SIZE,
     WASH,
     WHITE,
@@ -25,7 +28,6 @@ from ui.farm_style import (
     flag,
     label,
     logo,
-    face,
 )
 
 EVENTS = (
@@ -42,6 +44,11 @@ class CompactUI:
     """Dùng lại App cho bàn phím, Player cho Lab và SimulationPanel cho đội robot."""
 
     def __init__(self, size=None):
+        if size is None:
+            # Khung 16:9 để cột nhật ký dùng phần trống, bản đồ không bị thu nhỏ.
+            pg.display.init()
+            w, h = pg.display.get_desktop_sizes()[0]
+            size = min(1680, w - 50), min(944, h - 90)
         super().__init__(size, collection=True)
         self.auto = SimulationPanel(1)
         self.in_auto = True
@@ -50,6 +57,11 @@ class CompactUI:
         self.canvas = pg.Surface(SIZE)
         self.hits = {}
         self.menu = ""
+        self.side = SidePanel()
+        self.timeline = Timeline()
+        self.segment = False  # Dừng theo đoạn. Giữ nguyên khi đặt lại hoặc đổi map.
+        self.halt = None
+        self.seen = None
         self.fit()
 
     def fit(self):
@@ -78,8 +90,31 @@ class CompactUI:
             )
 
     def tick(self, dt):
-        if self.menu != "help":
-            super().tick(dt if self.in_auto else dt * self.lab_speed)
+        if self.menu == "help":
+            return
+        if not self.in_auto:
+            super().tick(dt * self.lab_speed)
+        elif self.segment and not self.auto.farm.paused:
+            self.run_segment(dt)
+        else:
+            super().tick(dt)
+
+    def run_segment(self, dt):
+        """Chạy tới tick kế có việc mới rồi tự dừng. Không bỏ qua tick nào khi máy chậm."""
+        f = self.auto.farm
+        while dt > 0 and not f.paused:
+            # Sau tick cần dừng, chờ robot trượt hết ô (progress = elapsed × 6).
+            halting = self.halt == (f, f.manager.now)
+            part = min(dt, max(0, (0.17 if halting else 0.25) - f.elapsed) / f.speed + 1e-6)
+            now = f.manager.now
+            f.update(part)
+            dt -= part
+            if halting and f.elapsed >= 0.17:
+                f.paused, f.elapsed, self.halt = True, 0, None
+            elif f.manager.now != now:
+                self.timeline.update(f)
+                if self.timeline.stop_at(f.manager.now):
+                    self.halt = f, f.manager.now
 
     def toggle(self, menu):
         self.menu = "" if self.menu == menu else menu
@@ -117,28 +152,49 @@ class CompactUI:
 
     def command(self, key):
         """Chuột và phím tắt đi qua cùng một bộ xử lý."""
-        if key in ("maps", "help", "events", "log", "methods"):
+        if key in ("maps", "help", "events", "methods"):
             self.toggle(key)
             return
-        if key == "panel":
+        if key in ("panel", "side"):
             return
+        if key in ("raw", "log"):
+            if self.in_auto:
+                self.side.raw = not self.side.raw
+                self.side.scroll = 0
+            return
+        if key.startswith("event-"):
+            i = int(key[6:])
+            self.side.opened = None if self.side.opened == i else i
+            return
+        if key == "who-0":
+            self.side.who = None
+            self.side.scroll = 0
+            return
+        if key == "segment":
+            self.segment = not self.segment
+            self.halt = None
+            return
+        if key.startswith("who-"):
+            key = key[4:]
         if key.startswith("toggle-") or key in dict(EVENTS):
             self.auto.action(key)
             if not key.startswith("toggle-"):
-                self.menu = "log"
+                self.menu = ""  # Kết quả hiện ngay ở cột nhật ký, không cần hộp nổi.
             return
-        if not (key in ("space", "n", "x") and self.menu in ("log", "detail")):
+        if not (key in ("space", "n", "x") and self.menu == "detail"):
             self.menu = ""
         if key in ("home", "lab"):
             self.held.clear()
             self.drag = False
             self.in_auto = key == "home"
+            self.side.reset()
         elif key == "close":
             return
         elif self.in_auto:
             self.auto.action(key)
-            if key in ("1", "2", "3"):
-                self.menu = "detail"
+            if key in ("1", "2", "3", "tab"):
+                self.side.who = self.auto.active
+                self.side.scroll = 0
         elif key.startswith("choose-"):
             name, robot = PRESETS[key[7:]]
             self.select(NAMES_BOT.index(robot))
@@ -165,16 +221,20 @@ class CompactUI:
     def handle(self, e):
         if self.farm is None and not self.in_auto:
             return super().handle(e)
+        if e.type == pg.MOUSEMOTION:
+            self.mouse = e.pos
         if e.type == pg.KEYDOWN:
             if self.menu and e.key == pg.K_ESCAPE:
                 self.toggle("")
                 return
             key = pg.key.name(e.key)
-            if key in ("h", "i", "f6", "space", "n", "x"):
+            auto_only = ("d", "1", "2", "3", "tab")
+            if key in ("h", "i", "f6", "space", "n", "x") or (self.in_auto and key in auto_only):
                 self.command(
                     {
                         "h": "help",
                         "i": "log",
+                        "d": "segment",
                         "f6": "lab" if self.in_auto else "home",
                     }.get(key, key)
                 )
@@ -191,14 +251,13 @@ class CompactUI:
             elif (cell := self.cell_at(pos)) is not None:
                 self.board_click(cell)
             return
-        if e.type == pg.MOUSEWHEEL and self.menu:
-            if self.menu == "log" and self.in_auto:
-                self.auto.scroll = max(
-                    0, min(len(self.auto.farm.logs) - 1, self.auto.scroll + e.y * 2)
-                )
+        if e.type == pg.MOUSEWHEEL and (
+            self.in_auto or self.menu or SIDE.collidepoint(self.logical(self.mouse))
+        ):
+            if not self.menu or self.menu == "detail":
+                self.side.wheel(e.y)
             return
         if e.type == pg.MOUSEMOTION and self.drag and not self.in_auto:
-            self.mouse = e.pos
             self.focus = False
             for i in range(2):
                 self.camera[i] -= e.rel[i] * SIZE[i] / self.box.size[i] / self.zoom
@@ -226,13 +285,15 @@ class CompactUI:
     def draw_farm(self):
         a = self.auto
         f = a.farm
-        u = list(f.units.values())[a.active]
         frame = a.scene.draw(
             f.manager.now / 4 + f.elapsed, a.active, a.grid, a.coords, None
         )
-        if u.current_path:
-            dotted(frame, (u.position,) + u.current_path)
-            flag(frame, u.current_path[-1])
+        # Cả đội thì vẽ ba tuyến theo màu robot. Chọn một robot thì chỉ vẽ tuyến đó.
+        for i, unit in enumerate(f.units.values()):
+            if unit.current_path and self.side.who in (None, i):
+                _, edge, dark = ACCENTS[i]
+                dotted(frame, (unit.position,) + unit.current_path, dark, ACCENTS[i][0])
+                flag(frame, unit.current_path[-1], edge)
         for c in f.crops.values():
             if c.pest_status:
                 x, y = min(c.cells)
@@ -248,28 +309,39 @@ class CompactUI:
                 frame, "MIN" if (x, y) == f.rival else "×", *r.center, 20, WHITE, True
             )
         self.canvas.blit(frame, BOARD)
-        for i, name in enumerate(NAMES_BOT):
-            x = 20 + 165 * i
-            r = self.hits[str(i + 1)] = pg.Rect(x, 865, 157, 65)
+        for i, (name, unit) in enumerate(f.units.items()):
+            r = self.hits[str(i + 1)] = pg.Rect(20 + 288 * i, 865, 280, 65)
             fill, border, fg = ACCENTS[i]
-            if i == a.active:
-                card(self.canvas, r, fill, border)
-            else:
-                fg = INK
-            a.scene.put(self.canvas, name, x + 34, 920, 47, 47)
-            label(self.canvas, name, x + 68, 887, 19, fg)
-            label(self.canvas, ROLES[i], x + 68, 908, 14, fg)
-        label(self.canvas, f"Tick {f.manager.now}", 543, 888, 17)
-        label(
-            self.canvas,
-            f.events.weather,
-            543,
-            910,
-            15,
-            MUTED,
+            card(self.canvas, r, fill if self.side.who == i else WHITE, border)
+            a.scene.put(self.canvas, name, r.x + 34, 920, 47, 47)
+            stock = "".join(f"  ·  {k[0].upper() + k[1:]} {v}" for k, v in unit.inventory.items())
+            label(self.canvas, name, r.x + 66, 885, 18, fg)
+            label(
+                self.canvas,
+                f"Pin {unit.battery}{stock}",
+                r.x + 126,
+                886,
+                14,
+                MUTED,
+                limit=148,
+            )
+            label(self.canvas, doing(unit), r.x + 66, 909, 15, INK, limit=206)
+        label(self.canvas, f"Tick {f.manager.now}", 894, 888, 19)
+        label(self.canvas, f.events.weather, 894, 911, 15, MUTED)
+        self.button("events", (976, 874, 126, 49), "Sự kiện", "more")
+        self.button(
+            "segment",
+            (1318, 874, 176, 49),
+            "Theo đoạn: Bật" if self.segment else "Dừng theo đoạn",
+            on=self.segment,
+            size=17,
         )
-        self.button("events", (656, 874, 126, 49), "Sự kiện", "more")
-        self.button("log", (794, 874, 126, 49), "Nhật ký")
+        if self.seen != len(f.logs):  # Có dòng mới thì về đầu để thấy tick hiện tại.
+            self.seen = len(f.logs)
+            self.side.scroll = 0
+        if self.timeline.logs is not f.logs:
+            self.side.reset()
+        self.side.draw_farm(self)
         return f.paused, f.speed, f.manager.now > 0
 
     def draw_lab(self):
@@ -289,7 +361,6 @@ class CompactUI:
         label(self.canvas, name, 90, 886, 20)
         label(self.canvas, str(self.w.bots[self.active].pos), 90, 910, 15, MUTED)
         self.button("methods", (188, 874, 192, 49), ENTRIES[p.name], dropdown=True)
-        self.button("log", (794, 874, 126, 49), "Giải thích")
         msg = (
             p.failure
             or p.outcome
@@ -307,7 +378,7 @@ class CompactUI:
             16,
             INK,
             False,
-            373,
+            680,
         )
         detail = (
             f"Đã duyệt {len(p.shown)}   •   Phí {p.fee}"
@@ -322,8 +393,9 @@ class CompactUI:
             15,
             MUTED,
             False,
-            374,
+            680,
         )
+        self.side.draw_lab(self, *self.lab_lines())
         return not p.active or p.paused, self.lab_speed, p.active
 
     def draw(self):
@@ -334,41 +406,47 @@ class CompactUI:
         s = self.canvas
         s.fill(PAPER)
         logo(s)
-        card(s, pg.Rect(522, 16, 276, 49), WASH, LINE, 15, False)
+        card(s, pg.Rect(702, 16, 276, 49), WASH, LINE, 15, False)
         self.button(
-            "home", (527, 21, 132, 38), "Nông trại", "home", self.in_auto, size=16
+            "home", (707, 21, 132, 38), "Nông trại", "home", self.in_auto, size=16
         )
         self.button(
-            "lab", (663, 21, 130, 38), "Phòng AI", "lab", not self.in_auto, size=16
+            "lab", (843, 21, 130, 38), "Phòng AI", "lab", not self.in_auto, size=16
         )
         idx = self.auto.index if self.in_auto else self.farm
         caption = "SmartFarm   •   T11   /   " + FARMS[idx][1]
         if pg.display.get_caption()[0] != caption:
             pg.display.set_caption(caption)
         self.button(
-            "maps", (1054, 19, 138, 43), FARMS[idx][1], "map", dropdown=True, size=16
+            "maps", (1414, 19, 138, 43), FARMS[idx][1], "map", dropdown=True, size=16
         )
         self.button(
             "g",
-            (1202, 19, 43, 43),
+            (1562, 19, 43, 43),
             icon="grid",
             on=self.auto.grid if self.in_auto else self.grid,
         )
-        self.button("help", (1255, 19, 44, 43), icon="help")
+        self.button("help", (1615, 19, 44, 43), icon="help")
         paused, speed, started = self.draw_farm() if self.in_auto else self.draw_lab()
         pg.draw.rect(s, "#365228", BOARD.inflate(6, 6), 4, 8)
-        self.button("r", (960, 874, 50, 49), icon="reset")
-        self.button("x", (1020, 874, 57, 49), str(speed) + "×")
-        self.button("n", (1087, 874, 50, 49), icon="step")
+        self.button("r", (1120, 874, 50, 49), icon="reset")
+        self.button("x", (1180, 874, 57, 49), str(speed) + "×")
+        self.button("n", (1247, 874, 50, 49), icon="step")
         self.button(
             "space",
-            (1147, 874, 152, 49),
-            ("Tiếp tục" if started else "Bắt đầu") if paused else "Tạm dừng",
+            (1508, 874, 152, 49),
+            (
+                ("Đoạn tiếp" if self.in_auto and self.segment else "Tiếp tục")
+                if started
+                else "Bắt đầu"
+            )
+            if paused
+            else "Tạm dừng",
             "run" if paused else "pause",
             True,
             size=19,
         )
-        if self.menu:
+        if self.menu and self.menu != "detail":
             self.popup()
         self.screen.fill("#dde5cf")
         self.screen.blit(pg.transform.smoothscale(s, self.box.size), self.box)
@@ -383,7 +461,7 @@ class CompactUI:
             for i, (_, title) in enumerate(FARMS):
                 self.button(
                     "f" + str(i + 1),
-                    (1054, 78 + 54 * i, 218, 48),
+                    (1441, 78 + 54 * i, 218, 48),
                     f"F{i + 1}    {title}",
                     on=i == (a.index if self.in_auto else self.farm),
                 )
@@ -404,151 +482,111 @@ class CompactUI:
                 self.button(k, (204 + 156 * i, 780, 150, 46), ("J   BFS", "K   A*")[i])
             return
         if menu == "events":
-            self.hits["panel"] = pg.Rect(550, 396, 520, 446)
+            self.hits["panel"] = pg.Rect(770, 396, 520, 446)
             card(s, self.hits["panel"])
-            label(s, "Sự kiện nông trại", 576, 434, 23)
-            label(s, "Kích hoạt ngay", 576, 479, 16, MUTED)
-            label(s, "Tự động theo chu kỳ", 803, 479, 16, MUTED)
+            label(s, "Sự kiện nông trại", 796, 434, 23)
+            label(s, "Kích hoạt ngay", 796, 479, 16, MUTED)
+            label(s, "Tự động theo chu kỳ", 1023, 479, 16, MUTED)
             for i, (k, title) in enumerate(EVENTS):
                 y = 501 + i * 54
                 key = "dry" if k == "drought" else k
-                self.button(k, (576, y, 200, 44), title)
+                self.button(k, (796, y, 200, 44), title)
                 on = key in f.events.enabled
                 self.button(
                     "toggle-" + key,
-                    (803, y, 236, 44),
+                    (1023, y, 236, 44),
                     ("Bật" if on else "Tắt")
                     + "   ·   "
                     + ("Khô đất" if key == "dry" else title),
                     on=on,
                 )
-            self.button("close", (1007, 414, 42, 36), "×")
+            self.button("close", (1227, 414, 42, 36), "×")
             return
-        if menu == "help":
-            title = "Hướng dẫn nhanh"
-            rows = [
-                "F6   Chuyển tab và giữ phiên đang xem.   •   F11   Toàn màn hình",
-                "Space   Chạy hoặc dừng    •    N   Một nhịp    •    X   Tốc độ    •    R   Đặt lại",
-                "F1 / F2 / F3   Đổi bản đồ và làm mới phiên hiện tại.   •   G   Lưới    •    C   Tọa độ",
-                "Nông trại   /   Ba robot dùng chung đồng hồ",
-                "Bấm robot để xem pin và công việc. Bấm luống để xem độ ẩm, phân, sâu.",
-                "Sự kiện tạo mưa hoặc vật cản. Bấm I để xem nhật ký, cuộn để đọc lại.",
-                "Phòng AI   /   Thử riêng một thuật toán",
-                "Chọn BFS, A* hoặc UCS, bấm ô trống để đặt cờ rồi bấm Bắt đầu.",
-                "4 / 5 / 6   Chạy mẫu tìm đường    •    J / K   Tự tưới    •    V   Đổi cách thử đích",
-                "7   Hill Climbing    •    8   CSP    •    9   AND–OR    •    U   Minimax",
-                "T   Đổi lần đo tới    •    L   Đổi điểm Minimax    •    I   Xem lời giải",
-                "1 / 2 / 3   Chọn robot    •    WASD   Đi tay    •    Esc   Đóng bảng",
-            ]
-        elif menu == "detail":
-            c = a.selected
-            u = list(f.units.values())[a.active]
-            if c:
-                title = f"Luống {c.id}   /   {NAMES[c.crop_type]}"
-                rows = [
-                    f"Độ ẩm {c.moisture}%     •     Dinh dưỡng {c.nutrition}%     •     Sức khỏe {c.health}%",
-                    f"Phân {c.fertilizer_type}     •     Lần đo {c.last_inspected or '—'}     •     "
-                    + ("Có sâu" if c.pest_status else "Không sâu"),
-                ]
-                rows += [
-                    j.label + "    /    " + (j.assigned_robot or "chờ")
-                    for j in f.manager.live.values()
-                    if j.target_crop == c.id
-                ] or ["Chưa có việc đang chờ."]
-            else:
-                title = f"{u.id}    /    {ROLES[a.active]}"
-                job = u.service or u.current_task
-                stock = "    ".join(
-                    f"{k} {v}/{u.capacity}" for k, v in u.inventory.items()
-                )
-                rows = [
-                    f"Ô {u.position}    •    Pin {u.battery}/{u.battery_capacity}    {stock}",
-                    f"{u.current_state}    /    {job.label if job else 'Rảnh'}    /    {u.algorithm}",
-                    f"Đích {u.site or '—'}    •    Còn {len(u.current_path)} bước    •    Đã xong {u.completed_tasks} việc",
-                    f"Đã đi {u.total_steps} bước    •    Phí {u.total_cost}    •    Chờ {u.waited} tick",
-                ]
-                if a.active == 1 and f.hill:
-                    rows += [
-                        "Hill    "
-                        + "  →  ".join(
-                            f"{''.join(o)} ({v})" for o, v in (f.hill[0], f.hill[-1])
-                        )
-                    ]
-        elif self.in_auto:
-            title = f"Nhật ký    /    Tick {f.manager.now}"
-            live = list(f.manager.live.values())
-            rows = [
-                f"{len(live)} việc đang mở    •    Cuộn để xem trước đó",
-                ",  ".join(j.label for j in live) or "Hàng chờ trống",
-            ]
-            end = len(f.logs) - a.scroll
-            rows += f.logs[max(0, end - 10) : end]
-        else:
-            title = ENTRIES[p.name] + "    /    " + self.w.bots[self.active].name
-            rows = [p.failure or p.outcome or "Chọn thuật toán và bấm Bắt đầu."]
-            if p.irrigation:
-                z = p.irrigation
-                rows += [
-                    f"Pin {z.battery}/{z.capacity}    •    Nước {z.water}    •    Đã tưới {z.plants} cây",
-                    f"{z.steps} bước    •    Phí {z.spent}    •    Nạp {z.refills} lần    •    Sạc {z.charges} lần",
-                ]
-                rows += [f"{NAMES[k]}    {v}%" for k, v in z.moisture.items()]
-                rows += [f"{k}    {values}" for k, values in p.irrigation_stats.items()]
-            elif p.prices:
-                rows += ["Cùng điểm đầu và đích    /    Bước, phí, số lần POP"]
-                rows += [
-                    f"{ENTRIES[k]}     " + "   /   ".join(map(str, vals))
-                    for k, vals in p.prices.items()
-                ]
-                n = len(p.shown)
-                if 0 < n <= len(p.result.frames):
-                    fr = p.result.frames[n - 1]
-                    score = {"bfs": f"Tầng {fr.g}", "ucs": f"g = {fr.g}"}.get(
-                        p.name, f"g = {fr.g}     h = {fr.h}     f = {fr.g + fr.h}"
-                    )
-                    rows += [
-                        f"POP {n}     {fr.cell}     {score}",
-                        "Thêm     " + compact(fr.added),
-                        "Q     " + compact(fr.frontier, 8),
-                    ]
-                rows += [p.result.note]
-            else:
-                if p.role:
-                    rows += [p.role.summary()]
-                rows += [p.result.note] + [
-                    ("Xong   " if i < p.completed else "Chờ   ") + stop.action
-                    for i, stop in enumerate(p.result.stops)
-                ]
-        lines = []
-        for row in rows:
-            line = ""
-            for word in row.split():
-                if face(18).size(line + " " + word)[0] > 674:
-                    lines.append(line)
-                    line = ""
-                line = (line + " " + word).strip()
-            if line:
-                lines.append(line)
-        if len(lines) > 18:
-            lines = (
-                lines[:2] + lines[-16:]
-                if self.in_auto
-                else lines[:17] + ["…   Xem thêm trong bản ghi CLI."]
-            )
-        r = pg.Rect(552, 0, 728, 100 + len(lines) * 31)
+        title = "Hướng dẫn nhanh"
+        rows = [
+            "F6   Chuyển tab và giữ phiên đang xem.   •   F11   Toàn màn hình",
+            "Space   Chạy hoặc dừng    •    N   Một nhịp    •    X   Tốc độ    •    R   Đặt lại",
+            "F1 / F2 / F3   Đổi bản đồ và làm mới phiên hiện tại.   •   G   Lưới    •    C   Tọa độ",
+            "Nông trại   /   Ba robot dùng chung đồng hồ",
+            "Bấm robot để lọc nhật ký    •    Bấm luống để xem số đo    •    Bấm một dòng để xem lý do",
+            "D   Dừng theo đoạn, tự dừng khi có việc mới    •    I   Xem log gốc, cuộn để đọc lại",
+            "Phòng AI   /   Thử riêng một thuật toán",
+            "Chọn BFS, A* hoặc UCS, bấm ô trống để đặt cờ rồi bấm Bắt đầu.",
+            "4 / 5 / 6   Chạy mẫu tìm đường    •    J / K   Tự tưới    •    V   Đổi cách thử đích",
+            "7   Hill Climbing    •    8   CSP    •    9   AND–OR    •    U   Minimax",
+            "T   Đổi lần đo tới    •    L   Đổi điểm Minimax    •    Lời giải hiện ở cột phải",
+            "1 / 2 / 3   Chọn robot    •    WASD   Đi tay    •    Esc   Đóng bảng",
+        ]
+        r = pg.Rect(250, 0, 820, 100 + len(rows) * 31)
         r.bottom = 829
         self.hits["panel"] = r
         card(s, r)
         self.button("close", (r.right - 64, r.y + 16, 42, 36), "×")
         label(s, title, r.x + 25, r.y + 37, 24, GREEN)
         pg.draw.line(s, LINE, (r.x + 25, r.y + 64), (r.right - 25, r.y + 64), 2)
-        for i, line in enumerate(lines):
-            label(
-                s,
-                line,
-                r.x + 25,
-                r.y + 89 + i * 31,
-                18,
-                GREEN if i == 0 or "[CSP]" in line else INK,
-                limit=680,
-            )
+        for i, line in enumerate(rows):
+            label(s, line, r.x + 25, r.y + 89 + i * 31, 18, INK, limit=772)
+
+    def waiting_text(self, tasks):
+        """Các việc đã có yêu cầu nhưng chưa robot nào nhận."""
+        names = [job(t.task_type, t.target_crop) for t in tasks]
+        return "Đang chờ giao: " + (", ".join(names) or "không có")
+
+    def crop_lines(self):
+        """Số đo thật của luống đang chọn. Trả rỗng khi không chọn luống."""
+        c = self.auto.selected
+        if self.menu != "detail" or not c:
+            return []
+        jobs = [
+            job(t.task_type, t.target_crop) + " (" + (t.assigned_robot or "chờ giao") + ")"
+            for t in self.auto.farm.manager.live.values()
+            if t.target_crop == c.id
+        ]
+        last = "chưa đo" if c.last_inspected is None else f"tick {c.last_inspected}"
+        return [
+            f"Luống {c.id}  ·  {NAMES[c.crop_type]}",
+            f"Độ ẩm {c.moisture}%  ·  Dinh dưỡng {c.nutrition}%",
+            f"Phân {c.fertilizer_type}  ·  " + ("Có sâu" if c.pest_status else "Không sâu")
+            + f"  ·  Đo: {last}",
+            "Việc: " + (", ".join(jobs) or "chưa có"),
+        ]
+
+    def lab_lines(self):
+        """Lời giải của bài đang chạy trong Phòng AI, cho cột bên phải."""
+        p = self.player
+        title = ENTRIES[p.name] + "  ·  " + self.w.bots[self.active].name
+        rows = [p.failure or p.outcome or "Chọn thuật toán và bấm Bắt đầu."]
+        if p.irrigation:
+            z = p.irrigation
+            rows += [
+                f"Pin {z.battery}/{z.capacity}    •    Nước {z.water}    •    Đã tưới {z.plants} cây",
+                f"{z.steps} bước    •    Phí {z.spent}    •    Nạp {z.refills} lần    •    Sạc {z.charges} lần",
+            ]
+            rows += [f"{NAMES[k]}: ẩm {v}%" for k, v in z.moisture.items()]
+            rows += [f"{ENTRIES[k]}: {values[0]} bước, phí {values[1]}, sạc {values[2]} lần" for k, values in p.irrigation_stats.items()]
+        elif p.prices:
+            rows += ["So cùng điểm đầu và đích. Ba số là bước, phí, số lần POP."]
+            rows += [
+                f"{ENTRIES[k]}: " + "   /   ".join(map(str, vals))
+                for k, vals in p.prices.items()
+            ]
+            n = len(p.shown)
+            if 0 < n <= len(p.result.frames):
+                fr = p.result.frames[n - 1]
+                score = {"bfs": f"Tầng {fr.g}", "ucs": f"g = {fr.g}"}.get(
+                    p.name, f"g = {fr.g}, h = {fr.h}, f = {fr.g + fr.h}"
+                )
+                rows += [
+                    f"POP {n}  ·  {fr.cell}  ·  {score}",
+                    "Thêm: " + compact(fr.added),
+                    "Q: " + compact(fr.frontier, 8),
+                ]
+            rows += [p.result.note]
+        else:
+            if p.role:
+                rows += [p.role.summary()]
+            rows += [p.result.note] + [
+                ("Xong: " if i < p.completed else "Chờ: ") + stop.action
+                for i, stop in enumerate(p.result.stops)
+            ]
+        return title, rows

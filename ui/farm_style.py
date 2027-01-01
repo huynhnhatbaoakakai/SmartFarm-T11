@@ -1,11 +1,13 @@
-"""Kích thước tính theo khung 1320 × 944. Chỉ vẽ, không ghi dữ liệu mô phỏng."""
+"""Kích thước tính theo khung 1680 × 944 (16:9). Chỉ vẽ, không ghi dữ liệu mô phỏng."""
 
 from functools import lru_cache
 import pygame as pg
 from world import ROOT
 
-SIZE = 1320, 944
+SIZE = 1680, 944
 BOARD = pg.Rect(20, 83, 1280, 768)
+# Nhật ký nằm cạnh bản đồ nên không che robot hay luống.
+SIDE = pg.Rect(1318, 83, 342, 768)
 PAPER, INK, GREEN, MUTED = "#fffbed", "#203e33", "#266344", "#516959"
 WHITE, LINE, WASH = "#fffdf3", "#dad9bf", "#eef0dd"
 ACCENTS = [
@@ -22,14 +24,61 @@ def face(size):
     return pg.font.Font(str(ROOT / "assets/nunito/Nunito_700Bold.ttf"), size)
 
 
+@lru_cache(maxsize=32)
+def arrow_face(size):
+    return pg.font.Font(str(ROOT / "assets/DejaVuSans-Bold.ttf"), round(size * 0.86))
+
+
+def width(msg, size):
+    """Độ rộng thật khi vẽ, tính cả mũi tên lấy từ phông dự phòng."""
+    parts = msg.split("→")
+    return sum(face(size).size(p)[0] for p in parts) + (len(parts) - 1) * arrow_face(size).size("→")[0]
+
+
+@lru_cache(maxsize=1024)
+def render(msg, size, color):
+    """Nunito không có ký tự →, nếu vẽ thẳng sẽ hiện ô vuông."""
+    font = face(size)
+    if "→" not in msg:
+        return font.render(msg, True, color)
+    out = pg.Surface((max(1, width(msg, size)), font.get_height()), pg.SRCALPHA)
+    x = 0
+    for i, part in enumerate(msg.split("→")):
+        if i:
+            glyph = arrow_face(size).render("→", True, color)
+            out.blit(glyph, glyph.get_rect(midleft=(x, out.get_height() // 2)))
+            x += glyph.get_width()
+        if part:
+            glyph = font.render(part, True, color)
+            out.blit(glyph, (x, 0))
+            x += glyph.get_width()
+    return out
+
+
+def wrap(msg, size, limit):
+    """Ngắt dòng theo từ. Từ dài hơn cả dòng thì cắt theo ký tự."""
+    lines, line = [], ""
+    for word in str(msg).split():
+        if line and width(line + " " + word, size) > limit:
+            lines.append(line)
+            line = ""
+        line = (line + " " + word).strip()
+        while width(line, size) > limit:
+            n = len(line)
+            while n > 1 and width(line[:n], size) > limit:
+                n -= 1
+            lines.append(line[:n])
+            line = line[n:]
+    return lines + [line] if line else lines
+
+
 def label(s, msg, x, y, size=17, color=INK, center=False, limit=0):
     msg = str(msg)
-    font = face(size)
-    if limit and font.size(msg)[0] > limit:
-        while msg and font.size(msg + "…")[0] > limit:
+    if limit and width(msg, size) > limit:
+        while msg and width(msg + "…", size) > limit:
             msg = msg[:-1]
         msg += "…"
-    glyph = font.render(msg, True, color)
+    glyph = render(msg, size, color)
     box = glyph.get_rect(center=(x, y)) if center else glyph.get_rect(midleft=(x, y))
     s.blit(glyph, box)
 
@@ -120,7 +169,7 @@ def logo(s):
     label(s, "SmartFarm", 68, 41, 29)
 
 
-def dotted(frame, route):
+def dotted(frame, route, edge="#725323", fill="#fff6ca"):
     """Nối các ô do bộ giải chọn. Nét đứt không ảnh hưởng đường đi."""
     for (a, b), (c, d) in zip(route, route[1:]):
         for t in (0.18, 0.5, 0.82):
@@ -128,7 +177,7 @@ def dotted(frame, route):
                 round(32 + 64 * (a + t * (c - a))),
                 round(32 + 64 * (b + t * (d - b))),
             )
-            for w, h, shade in [(15, 9, "#725323"), (11, 5, "#fff6ca")]:
+            for w, h, shade in [(15, 9, edge), (11, 5, fill)]:
                 if a == c:
                     w, h = h, w
                 pg.draw.rect(
@@ -136,7 +185,7 @@ def dotted(frame, route):
                 )
 
 
-def flag(s, pos):
+def flag(s, pos, color="#ff703a"):
     x, y = (v * 64 + 32 for v in pos)
     if y < 48:
         y = 47
@@ -149,7 +198,7 @@ def flag(s, pos):
         (x + 32, y - 18),
         (x + 2, y - 18),
     ]
-    pg.draw.polygon(s, "#ff703a", points)
+    pg.draw.polygon(s, color, points)
     pg.draw.polygon(s, "#633c22", points, 3)
     pg.draw.circle(s, "#61391c", (x, y - 40), 6)
     pg.draw.circle(s, "#ffd551", (x, y - 40), 3)

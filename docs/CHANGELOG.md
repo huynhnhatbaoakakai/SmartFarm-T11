@@ -1,5 +1,13 @@
 # Thay đổi Phase 2
 
+## Nhật ký cạnh bản đồ
+
+- Khung vẽ đổi từ 1320 × 944 sang 1680 × 944. Bản đồ giữ 1280 × 768, nhật ký dùng phần trống bên phải.
+- `ui/timeline.py` đổi log gốc thành sự kiện theo tick. `ui/side_panel.py` vẽ bộ lọc, lý do, log gốc và lời giải Phòng AI.
+- Thẻ robot hiện pin, vật tư và việc đang làm. Bản đồ vẽ tuyến theo màu từng robot.
+- Dừng theo đoạn (phím D) chạy tới tick kế có nhận việc, đo, hoàn tất, hủy hoặc biến cố rồi dừng.
+- Không đổi `algorithms/`, `simulation/`, `maps/` và `main.py`. Thêm 3 bài kiểm thử, sửa 4 chỗ trong `tests/test_compact.py` theo giao diện mới.
+
 ## Trước Phase 2 · feature/team-ai-guide · b87c9eb
 
 Có Sprout, Hồ Sen, Đồi Táo, thư viện bản đồ, ba sprite robot, camera và điều khiển tay. Player phát từng bài Lab hoặc ca tưới. Robot còn lại là vật cản. Phân chuyến, đo và bảng điểm đối kháng dùng ví dụ riêng. Bộ gốc 106 test.
