@@ -58,6 +58,13 @@ class AutoUI(unittest.TestCase):
                 click(panel.controls["i"].center)
                 self.assertTrue(panel.decisions)
                 app.draw()
+                click(panel.controls["2"].center)
+                self.assertFalse(panel.decisions)
+                self.assertEqual(panel.active, 1)
+                click(panel.controls["i"].center)
+                click((MAP.x + 225, MAP.y + 175))
+                self.assertFalse(panel.decisions)
+                self.assertEqual(panel.selected.id, "A")
                 key(pg.K_r)
                 self.assertEqual(panel.farm.manager.now, 0)
                 for code in (pg.K_F2, pg.K_F3):

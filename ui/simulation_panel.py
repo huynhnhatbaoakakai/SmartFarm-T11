@@ -60,6 +60,7 @@ class SimulationPanel:
     def select(self, i):
         self.active = i % 3
         self.selected = None
+        self.decisions = False
 
     def action(self, key):
         """Các nút và phím tắt gọi chung một nơi. Đổi robot chỉ đổi góc nhìn."""
@@ -113,6 +114,8 @@ class SimulationPanel:
                         self.select(i)
                         return False
                 self.selected = next((c for c in self.farm.crops.values() if cell in c.cells), None)
+                if self.selected:
+                    self.decisions = False
         return False
 
     def control(self, key, label, x, y, width, active=False, height=35):
